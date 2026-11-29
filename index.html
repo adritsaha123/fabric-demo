@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <!-- iPhone 16: maximum-scale stops Safari zooming in when a 15px input is focused (pinch-zoom still works) -->
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#fff9f4" />
+  <meta name="theme-color" content="#f3eee5" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -15,8 +15,8 @@
   <link rel="icon" href="assets/logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Momo+Trust+Display&family=Roboto:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=7" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=8" />
 </head>
 <body>
   <div class="phone" id="phone">
@@ -34,124 +34,119 @@
 
     <!-- Opening -->
     <section class="screen opening" data-screen="opening">
-      <img class="opening__pattern" src="assets/fabric-pattern.png" alt="" />
+      <img class="opening__mark" src="assets/logo.png" alt="" />
       <h1 class="opening__title">Fabric</h1>
-      <img class="opening__logo" src="assets/logo.png" alt="Fabric logo" />
-      <a class="opening__signin" href="#signin">Sign In</a>
-      <a class="opening__signup" href="#signup">Sign Up</a>
+      <div class="opening__rule"></div>
+      <p class="opening__lede">Your medical records, on your phone. <em>You</em> pick what each clinic sees.</p>
+      <ul class="opening__facts">
+        <li><span>01</span><span>Show a QR code at check-in instead of filling in the clipboard.</span></li>
+        <li><span>02</span><span>Approve each request on your phone, one section at a time.</span></li>
+        <li><span>03</span><span>Access ends after 24 hours, or sooner if you end it.</span></li>
+      </ul>
+      <div class="spacer"></div>
+      <div class="opening__actions">
+        <a class="btn btn--primary" href="#signup">Create an account</a>
+        <a class="btn btn--secondary" href="#signin">Sign in</a>
+      </div>
     </section>
 
     <!-- Sign In -->
     <section class="screen auth" data-screen="signin">
       <div class="topbar">
-        <a class="icon-btn" href="#opening" aria-label="Back"><img src="assets/icon-back.svg" width="22" height="22" alt="" /></a>
+        <a class="back-link" href="#opening">← Back</a>
         <img class="topbar__logo" src="assets/logo.png" alt="Fabric" />
       </div>
       <div class="heading">
-        <h1 class="h-xl">Welcome back</h1>
-        <p class="body">Sign in to see your records and transfers.</p>
+        <h1 class="h-xl">Sign in</h1>
       </div>
       <form class="form" id="signin-form" novalidate>
         <label class="field">
           <span class="label">Email</span>
-          <span class="input"><img src="assets/icon-mail.svg" width="20" height="20" alt="" /><input type="email" name="email" placeholder="you@example.com" autocomplete="email" required /></span>
+          <span class="input"><input type="email" name="email" placeholder="you@example.com" autocomplete="email" required /></span>
         </label>
         <label class="field">
           <span class="label">Password</span>
-          <span class="input"><img src="assets/icon-lock.svg" width="20" height="20" alt="" /><input type="password" name="password" placeholder="••••••••" autocomplete="current-password" required /></span>
+          <span class="input"><input type="password" name="password" autocomplete="current-password" required /></span>
         </label>
-        <button class="small link forgot" type="button" id="forgot">Forgot password?</button>
+        <button class="link forgot" type="button" id="forgot">Forgot your password?</button>
         <p class="form__error small" hidden></p>
         <button class="btn btn--primary" type="submit">Sign in</button>
       </form>
       <div class="spacer"></div>
-      <p class="switch"><span class="body">New to Fabric?</span><a class="title link" href="#signup">Create an account</a></p>
+      <p class="switch"><span>No account yet?</span><a class="link" href="#signup">Create one</a></p>
     </section>
 
     <!-- Sign Up -->
     <section class="screen auth" data-screen="signup">
       <div class="topbar">
-        <a class="icon-btn" href="#opening" aria-label="Back"><img src="assets/icon-back.svg" width="22" height="22" alt="" /></a>
+        <a class="back-link" href="#opening">← Back</a>
         <img class="topbar__logo" src="assets/logo.png" alt="Fabric" />
       </div>
       <div class="heading">
-        <h1 class="h-xl">Create your account</h1>
-        <p class="body">Free for patients. Demo: use made-up details.</p>
+        <h1 class="h-xl">Create an account</h1>
+        <p class="body muted">Free for patients. This is a demo, so use a made-up name and birthday.</p>
       </div>
       <form class="form form--tight" id="signup-form" novalidate>
         <label class="field">
           <span class="label">Full name</span>
-          <span class="input"><img src="assets/icon-user.svg" width="20" height="20" alt="" /><input type="text" name="name" placeholder="First and last name" autocomplete="name" required /></span>
+          <span class="input"><input type="text" name="name" placeholder="First and last name" autocomplete="name" required /></span>
         </label>
         <label class="field">
           <span class="label">Date of birth</span>
-          <span class="input"><img src="assets/icon-calendar.svg" width="20" height="20" alt="" /><input type="text" name="dob" placeholder="MM / DD / YYYY" inputmode="numeric" maxlength="14" required /></span>
+          <span class="input"><input type="text" name="dob" placeholder="MM / DD / YYYY" inputmode="numeric" maxlength="14" required /></span>
         </label>
         <label class="field">
           <span class="label">Email</span>
-          <span class="input"><img src="assets/icon-mail.svg" width="20" height="20" alt="" /><input type="email" name="email" placeholder="you@example.com" autocomplete="email" required /></span>
+          <span class="input"><input type="email" name="email" placeholder="you@example.com" autocomplete="email" required /></span>
         </label>
         <label class="field">
           <span class="label">Password</span>
-          <span class="input"><img src="assets/icon-lock.svg" width="20" height="20" alt="" /><input type="password" name="password" placeholder="At least 8 characters" autocomplete="new-password" minlength="8" required /></span>
+          <span class="input"><input type="password" name="password" placeholder="8 characters or more" autocomplete="new-password" minlength="8" required /></span>
         </label>
         <label class="terms">
           <input type="checkbox" name="terms" checked />
-          <span class="checkbox"><img src="assets/icon-check.svg" width="16" height="16" alt="" /></span>
-          <span class="small">I agree to Fabric’s Terms and Privacy Policy</span>
+          <span class="checkbox"><img src="assets/icon-check.svg" width="14" height="14" alt="" /></span>
+          <span class="small">I agree to the Terms and Privacy Policy</span>
         </label>
         <p class="form__error small" hidden></p>
         <button class="btn btn--primary" type="submit">Create account</button>
       </form>
       <div class="spacer"></div>
-      <p class="switch"><span class="body">Already have an account?</span><a class="title link" href="#signin">Sign in</a></p>
+      <p class="switch"><span>Have an account?</span><a class="link" href="#signin">Sign in</a></p>
     </section>
 
     <!-- Home -->
     <section class="screen app" data-screen="home" data-tab="home">
       <div class="content">
         <div class="home__header">
-          <div class="home__greeting">
-            <p class="body">Welcome back,</p>
-            <h1 class="h-xl" data-bind="firstName">Adrit</h1>
-          </div>
-          <img class="home__logo" src="assets/logo.png" alt="Fabric" />
+          <p class="label home__date" id="home-date"></p>
+          <h1 class="h-xl">Hi, <span data-bind="firstName">Maya</span>.</h1>
         </div>
-        <form class="search" id="home-search">
-          <img src="assets/icon-search.svg" width="20" height="20" alt="" />
-          <input type="search" name="q" placeholder="Search records, doctors, clinics" />
+        <form class="search" id="home-search" role="search">
+          <input type="search" name="q" placeholder="Search visits, doctors, results" aria-label="Search your records" />
+          <span class="search__key" aria-hidden="true">↵</span>
         </form>
-        <div class="transfers">
-          <h2 class="h-m">Records transfer</h2>
-          <div class="transfer-card">
-            <div class="transfer-card__status label">
-              <span class="transfer-card__state">IN PROGRESS</span>
-              <span>Step 2 of 3</span>
+        <section class="sect">
+          <div class="sect__head"><h2 class="label">Records transfer</h2><span class="label">Step 2 of 3</span></div>
+          <div class="transfer">
+            <p class="transfer__route">Brown Health <span>→</span> RI Hospital</p>
+            <div>
+              <div class="stepbar"><i class="is-done"></i><i class="is-current"></i><i></i></div>
+              <div class="stepbar__labels label" style="margin-top:6px"><span>Sent</span><span class="is-current">In review</span><span>Delivered</span></div>
             </div>
-            <p class="h-m">Brown Health → RI Hospital</p>
-            <p class="small">Sent Nov 4. We’ll follow up until it’s done.</p>
-            <div class="progress"><div class="progress__fill"></div></div>
-            <button class="btn btn--light" type="button" data-open="transfer">View transfer</button>
+            <div class="transfer__foot">
+              <p class="small muted">Requested Nov 4. Brown Health usually takes 2–5 business days.</p>
+              <button class="link small" type="button" data-open="transfer">Details</button>
+            </div>
           </div>
-        </div>
-        <div class="tiles">
-          <a class="insurance" href="#qr">
-            <img src="assets/icon-qr.svg" width="24" height="24" alt="" />
-            <span class="insurance__text">
-              <span class="title">Fabric ID</span>
-              <span class="small" data-bind="fabricId">FAB-7Q2K-91</span>
-            </span>
-            <img class="insurance__go" src="assets/icon-chevron-right.svg" width="20" height="20" alt="" />
-          </a>
-          <button class="insurance" type="button" data-open="insurance">
-            <img src="assets/icon-card.svg" width="24" height="24" alt="" />
-            <span class="insurance__text">
-              <span class="title">Insurance card</span>
-              <span class="small" data-bind="insurer">Blue Cross Blue Shield</span>
-            </span>
-            <img class="insurance__go" src="assets/icon-chevron-right.svg" width="20" height="20" alt="" />
-          </button>
-        </div>
+        </section>
+        <section class="sect">
+          <div class="sect__head"><h2 class="label">On this phone</h2></div>
+          <div class="rows">
+            <a class="row row--link" href="#qr"><span>Fabric ID</span><span class="row__v"><span class="mono" data-bind="fabricId">FAB-7Q2K-91</span><span class="row__go">→</span></span></a>
+            <button class="row row--link" type="button" data-open="insurance"><span>Insurance card</span><span class="row__v"><span data-bind="insurer">Blue Cross Blue Shield</span><span class="row__go">→</span></span></button>
+          </div>
+        </section>
       </div>
     </section>
 
@@ -160,12 +155,10 @@
       <div class="content">
         <div class="heading heading--tight">
           <h1 class="h-xl">Timeline</h1>
-          <p class="body">Every visit and result in one place.</p>
+          <p class="body muted">Visits, results and vaccines, newest first.</p>
         </div>
         <p class="filter small" hidden><span></span> <button type="button" class="link small" id="clear-filter">Clear</button></p>
-        <div class="entries" id="entries">
-          <img class="entries__braid" src="assets/thread-braid.svg" width="354" height="512" alt="" />
-        </div>
+        <div class="entries" id="entries"></div>
       </div>
     </section>
 
@@ -173,58 +166,56 @@
     <section class="screen app" data-screen="profile" data-tab="profile">
       <div class="content">
         <div class="profile__header">
-          <h1 class="h-xl" data-bind="fullNameStacked">Adrit<br />Saha</h1>
-          <a class="icon-btn icon-btn--lg" href="#qr" aria-label="Show my Fabric ID"><img src="assets/icon-qr.svg" width="26" height="26" alt="" /></a>
-        </div>
-        <div class="profile__avatar-row">
-          <div class="avatar"><img src="assets/icon-avatar.svg" width="36" height="36" alt="" /></div>
-          <div class="profile__member">
-            <p class="title">Fabric member</p>
-            <p class="small">Since Nov 2026</p>
+          <h1 class="h-xl" data-bind="fullNameStacked">Maya<br />Chen</h1>
+          <div class="profile__id">
+            <span class="label">Fabric ID</span>
+            <a href="#qr" data-bind="fabricId">FAB-7Q2K-91</a>
           </div>
         </div>
-        <div class="details">
-          <div class="details__row"><span>Primary care</span><span>Dr. Patel</span></div>
-          <div class="details__row"><span>Insurance</span><span data-bind="insurer">Blue Cross Blue Shield</span></div>
-          <div class="details__row"><span>Pharmacy</span><span data-bind="pharmacy">CVS · Thayer St</span></div>
-        </div>
-        <section class="access" aria-labelledby="access-title">
-          <h2 class="h-m" id="access-title">Who can see your records</h2>
-          <div class="details" id="access-active"></div>
-          <p class="label muted">RECENT ACTIVITY</p>
-          <div class="details" id="access-log"></div>
+        <section class="sect">
+          <div class="sect__head"><h2 class="label">Your details</h2></div>
+          <div class="rows">
+            <div class="row"><span class="row__k">Primary care</span><span>Dr. Patel</span></div>
+            <div class="row"><span class="row__k">Insurance</span><span data-bind="insurer">Blue Cross Blue Shield</span></div>
+            <div class="row"><span class="row__k">Pharmacy</span><span data-bind="pharmacy">CVS · Thayer St</span></div>
+          </div>
         </section>
-        <div class="spacer"></div>
-        <button class="btn btn--secondary" type="button" id="logout">Log out</button>
+        <section class="sect" aria-labelledby="access-title">
+          <div class="sect__head"><h2 class="label" id="access-title">Who can see your records</h2></div>
+          <div class="rows" id="access-active"></div>
+        </section>
+        <section class="sect">
+          <div class="sect__head"><h2 class="label">Recent activity</h2></div>
+          <div class="rows" id="access-log"></div>
+        </section>
+        <button class="logout" type="button" id="logout">Log out</button>
       </div>
     </section>
 
     <!-- QR Code -->
     <section class="screen app" data-screen="qr" data-tab="profile">
-      <div class="content content--center">
-        <a class="qr__top" href="#profile">
-          <img src="assets/icon-back-plain.svg" width="26" height="26" alt="" />
-          <span class="h-m">Your Fabric ID</span>
-        </a>
-        <div class="qr__card">
-          <div class="qr__code" id="qr-code" role="img" aria-label="QR code for your Fabric ID"><img src="assets/qr-code.svg" width="250" height="250" alt="" /></div>
-          <p class="h-m" data-bind="fullName">Adrit Saha</p>
-          <p class="label qr__id" data-bind="fabricId">FAB-7Q2K-91</p>
-          <p class="small">Show this at check-in.</p>
-        </div>
-        <button class="btn btn--secondary" type="button" data-open="share-link">Share a link with any clinic</button>
-        <div class="note">
-          <img src="assets/icon-lock.svg" width="20" height="20" alt="" />
-          <p class="small">Nothing is shared until you approve it here.</p>
+      <div class="content">
+        <div class="topbar"><a class="back-link" href="#profile">← Profile</a></div>
+        <div class="qr__wrap">
+          <h1 class="h-xl">Show this at the front desk</h1>
+          <div class="qr__card">
+            <div class="qr__code" id="qr-code" role="img" aria-label="QR code for your Fabric ID"><img src="assets/qr-code.svg" width="250" height="250" alt="" /></div>
+            <div class="qr__meta">
+              <span class="qr__id" data-bind="fabricId">FAB-7Q2K-91</span>
+              <span class="small muted" data-bind="fullName">Maya Chen</span>
+            </div>
+          </div>
+          <p class="small note">Scanning this only sends a request. Nothing is shared until you approve it on this phone.</p>
+          <button class="btn btn--secondary" type="button" data-open="share-link">No scanner? Send a link instead</button>
         </div>
       </div>
     </section>
 
     <!-- Bottom nav (shared) -->
     <nav class="navbar" id="navbar" hidden>
-      <a href="#timeline" data-tab="timeline"><img src="assets/nav-timeline.svg" width="24" height="24" alt="" /><span class="label">Timeline</span></a>
-      <a href="#home" data-tab="home"><img src="assets/nav-home.svg" width="24" height="24" alt="" /><span class="label">Home</span></a>
-      <a href="#profile" data-tab="profile"><img src="assets/nav-profile.svg" width="24" height="24" alt="" /><span class="label">Profile</span></a>
+      <a href="#home" data-tab="home">Home</a>
+      <a href="#timeline" data-tab="timeline">Timeline</a>
+      <a href="#profile" data-tab="profile">Profile</a>
     </nav>
 
     <!-- Bottom sheet (shared) -->
@@ -237,10 +228,10 @@
     <div class="toast small" id="toast" hidden></div>
   </div>
 
-  <script src="config.js?v=7"></script>
-  <script src="shared.js?v=7"></script>
-  <script src="api.js?v=7"></script>
+  <script src="config.js?v=8"></script>
+  <script src="shared.js?v=8"></script>
+  <script src="api.js?v=8"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-  <script src="app.js?v=7"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>

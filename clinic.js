@@ -3,13 +3,12 @@
   "use strict";
   var D = window.FABRIC_DATA, Api = window.FabricApi, esc = window.FabricPacket.esc;
   var CLINIC = "Riverside Family Practice", clinicId = null;
-  var MIN_PER_CHECKIN = 8;
 
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
   // ---------- State ----------
-  var stats = { fabricCheckins: 1, minutesSaved: MIN_PER_CHECKIN, issuesCaught: 0, outsideRecords: 3 };
+  var stats = { fabricCheckins: 1, issuesCaught: 0, outsideRecords: 3 };
   var schedule = [
     { time: "9:00 AM", name: "Maya Thompson", reason: "Follow-up, blood pressure", status: "done", via: "paper" },
     { time: "9:30 AM", name: "Jordan Lee", reason: "Sports physical", status: "done", via: "fabric" },
@@ -36,7 +35,7 @@
   function bump(key, by) {
     stats[key] += by;
     renderStats();
-    var el = $('[data-stat="' + key + '"]').closest(".stat");
+    var el = $('[data-stat="' + key + '"]').closest(".tally__cell");
     el.classList.remove("is-bumped"); void el.offsetWidth; el.classList.add("is-bumped");
   }
   function show(view) {
@@ -55,30 +54,30 @@
   }
   function statusPill(r) {
     if (r.status === "done") return r.via === "fabric"
-      ? '<span class="pill pill--fabric">✓ Checked in with Fabric</span>'
-      : '<span class="pill pill--paper">✓ Checked in on paper</span>';
-    if (r.status === "arriving") return '<span class="pill pill--wait">Arriving · has Fabric ID</span>';
-    return '<span class="pill pill--paper">Scheduled</span>';
+      ? '<span class="status status--fabric">In, via Fabric</span>'
+      : '<span class="status status--paper">In, paper forms</span>';
+    if (r.status === "arriving") return '<span class="status status--wait">Here now, has a Fabric ID</span>';
+    return '<span class="status status--later">Not here yet</span>';
   }
   function renderSchedule() {
     $("#schedule").innerHTML = schedule.map(function (r, i) {
       var action = r.status === "arriving"
-        ? '<button class="btn btn--primary btn--sm" type="button" data-scan>Scan Fabric ID</button>'
-        : r.status === "scheduled" ? '<span class="small muted">Not here yet</span>' : "";
+        ? '<button class="btn btn--primary btn--sm" type="button" data-scan>Scan</button>'
+        : "";
       return '<tr class="' + (r.fabric && r.status !== "done" ? "is-highlight" : "") + '">' +
-        '<td class="label">' + esc(r.time) + "</td><td><strong>" + esc(r.name) + "</strong></td><td>" + esc(r.reason) + "</td>" +
+        "<td>" + esc(r.time) + "</td><td><strong>" + esc(r.name) + "</strong></td><td>" + esc(r.reason) + "</td>" +
         "<td>" + statusPill(r) + "</td><td>" + action + "</td></tr>";
     }).join("");
   }
   function renderRequests() {
     $("#requests").innerHTML = requests.map(function (q, i) {
       return '<div class="req' + (q.sent ? " is-sent" : "") + '">' +
-        '<div class="req__col"><p class="label muted">PATIENT</p><p class="title">' + esc(q.patient) + '</p><span class="verified label">✓ Identity verified</span></div>' +
-        '<div class="req__col"><p class="label muted">SEND TO</p><p class="body">' + esc(q.to) + '</p><p class="small muted">' + esc(q.what) + "</p></div>" +
-        '<div class="req__col"><p class="label muted">AUTHORIZATION</p><p class="small">✓ Signed in Fabric, ' + esc(q.signed) + "</p></div>" +
+        '<div class="req__col"><p class="label">Patient</p><p class="title">' + esc(q.patient) + "</p></div>" +
+        '<div class="req__col"><p class="label">Send to</p><p class="body">' + esc(q.to) + '</p><p class="small muted">' + esc(q.what) + "</p></div>" +
+        '<div class="req__col"><p class="label">Release</p><p class="small">Signed in Fabric, ' + esc(q.signed) + "</p></div>" +
         (q.sent
-          ? '<span class="pill pill--done">✓ Sent just now</span>'
-          : '<button class="btn btn--primary btn--sm" type="button" data-send="' + i + '">Review &amp; send</button>') +
+          ? '<span class="req__sent">Sent</span>'
+          : '<button class="btn btn--secondary btn--sm" type="button" data-send="' + i + '">Send</button>') +
         "</div>";
     }).join("");
     var open = requests.filter(function (q) { return !q.sent; }).length;
@@ -93,10 +92,10 @@
       var bar = document.createElement("div");
       bar.className = "actions"; bar.id = "actions";
       bar.innerHTML =
-        '<p class="small muted actions__note">Paid plan: imports straight to your records system.</p>' +
-        '<button class="btn btn--light" type="button" data-action="pdf">Download PDF</button>' +
+        '<p class="small muted actions__note">Nothing goes into your chart until you import it.</p>' +
+        '<button class="btn btn--secondary" type="button" data-action="pdf">Print / PDF</button>' +
         '<button class="btn btn--secondary" type="button" data-action="import">Import to chart</button>' +
-        '<button class="btn btn--primary" type="button" data-action="complete">Complete check-in</button>';
+        '<button class="btn btn--primary" type="button" data-action="complete">Finish check-in</button>';
       document.body.appendChild(bar);
     }
     $('[data-action="import"]').textContent = "Import to chart"; // reset for each new patient
@@ -125,7 +124,7 @@
     Api.requestConsent(clinicId, id).then(function (r) {
       if (!r.found) return scanError("No Fabric member with that ID.");
       pendingRequest = r.id;
-      $("#waiting-text").textContent = "Sent to " + r.firstName + "’s phone. They choose what you can see.";
+      $("#waiting-text").textContent = "A request just appeared on " + r.firstName + "’s phone. You’ll see only the sections they tick.";
       $("#approve-error").hidden = true;
       step(2);
       stopWatch = Api.watchRequest(r.id, function (status) {
@@ -143,7 +142,7 @@
   // Demo: no camera, so "scanning" reads the Fabric ID of the patient signed in on this browser.
   function simulateScan() {
     Api.myFabricId().then(function (fid) {
-      if (!fid) return scanError("Create a patient account in the patient app first, or type a Fabric ID.");
+      if (!fid) return scanError("Sign up in the patient app on this browser first, or type a Fabric ID.");
       $("#fabric-id").value = fid;
       startScan(fid);
     }).catch(function (err) { scanError(err.message); });
@@ -162,7 +161,7 @@
       if (row && row.status !== "done") { row.name = D.patient.name; renderSchedule(); }
       renderPacket();
       show("packet");
-      toast(D.patient.name + " shared " + p.keys.length + " of " + D.shareItems.length + " sections.");
+      toast(D.patient.name + " shared " + p.keys.length + " of " + D.shareItems.length + " sections");
     }).catch(function (err) { closeScan(); toast(err.message); });
   }
 
@@ -202,7 +201,7 @@
   }
   function markImported(msg) {
     var btn = $('[data-action="import"]');
-    if (btn) { btn.textContent = "✓ Imported"; }
+    if (btn) { btn.textContent = "Imported"; }
     toast(msg);
   }
 
@@ -223,7 +222,7 @@
       var kind = dl.getAttribute("data-download"), f = exportFiles();
       if (kind === "fhir") window.FabricExport.download(window.FabricExport.fileBase() + ".fhir.json", f.fhir, "application/fhir+json");
       else window.FabricExport.download(window.FabricExport.fileBase() + ".ccda.xml", f.ccda, "application/xml");
-      markImported("Downloaded. Upload it to the patient’s chart.");
+      markImported("Downloaded. Upload it in your records system.");
       return;
     }
     if (t.closest("#send-direct")) {
@@ -236,7 +235,7 @@
     if (send) {
       var q = requests[+send.getAttribute("data-send")];
       q.sent = true; renderRequests();
-      toast("Records sent to " + q.to + ". No fax needed.");
+      toast("Sent to " + q.to);
       return;
     }
 
@@ -245,7 +244,7 @@
     var a = act.getAttribute("data-action");
     if (a === "fix-insurance") {
       current.insuranceFixed = true; renderPacket(); bump("issuesCaught", 1);
-      toast("Member ID updated. One likely denial avoided.");
+      toast("Member ID updated in your records");
     } else if (a === "pdf") {
       window.print();
     } else if (a === "import") {
@@ -254,9 +253,9 @@
       var row = schedule.filter(function (r) { return r.fabric; })[0];
       row.status = "done"; row.via = "fabric";
       renderSchedule(); show("checkin");
-      bump("fabricCheckins", 1); bump("minutesSaved", MIN_PER_CHECKIN);
+      bump("fabricCheckins", 1);
       if (current.keys.indexOf("records") !== -1) bump("outsideRecords", D.records.length);
-      toast(D.patient.name + " is checked in. ~" + MIN_PER_CHECKIN + " min saved.");
+      toast(D.patient.name + " is checked in");
     }
   });
   document.addEventListener("keydown", function (e) {
@@ -266,7 +265,7 @@
   });
 
   // ---------- Init ----------
-  $("#today").textContent = new Date().toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
+  $("#today").textContent = new Date().toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" });
   renderStats(); renderSchedule(); renderRequests();
 
   // ---------- Staff sign-in (cloud mode) ----------

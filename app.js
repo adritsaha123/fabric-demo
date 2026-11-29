@@ -76,7 +76,7 @@
     var box = $("#qr-code");
     if (!window.QRCode || qrFor === D.fabricId) return;
     box.innerHTML = "";
-    new window.QRCode(box, { text: D.fabricId, width: 250, height: 250, colorDark: "#31354a", colorLight: "#ffffff",
+    new window.QRCode(box, { text: D.fabricId, width: 250, height: 250, colorDark: "#17181c", colorLight: "#ffffff",
       correctLevel: window.QRCode.CorrectLevel.M });
     box.removeAttribute("title");
     qrFor = D.fabricId;
@@ -86,35 +86,40 @@
   var filterQuery = "";
   function renderTimeline() {
     var list = $("#entries");
-    $$(".entry, .empty", list).forEach(function (n) { n.remove(); });
+    list.innerHTML = "";
     var q = filterQuery.toLowerCase();
     var items = (D.records || []).filter(function (r) {
       return !q || [r.title, r.provider, r.clinic, r.location, r.type, r.date].join(" ").toLowerCase().indexOf(q) !== -1;
     });
-    list.classList.toggle("entries--filtered", !!q);
     var filterBar = $(".filter");
     filterBar.hidden = !q;
     $("span", filterBar).textContent = items.length + " result" + (items.length === 1 ? "" : "s") + " for “" + filterQuery + "”";
 
     if (!items.length) {
-      var empty = document.createElement("p");
-      empty.className = "empty body";
-      empty.textContent = "No records match your search.";
-      list.appendChild(empty);
+      list.innerHTML = '<p class="empty body">Nothing matches that search.</p>';
       return;
     }
+    var lastYear = null;
     items.forEach(function (r) {
+      var parts = String(r.date).split(", "), day = parts[0], year = parts[1] || "";
+      if (year && year !== lastYear) {
+        lastYear = year;
+        var y = document.createElement("p");
+        y.className = "year";
+        y.textContent = year;
+        list.appendChild(y);
+      }
       var b = document.createElement("button");
       b.type = "button";
       b.className = "entry";
       b.setAttribute("data-record", r.id);
       b.innerHTML =
+        '<span class="entry__date"><b>' + esc(day) + "</b>" + esc(r.time || "") + "</span>" +
         '<span class="entry__text">' +
-          '<span class="label entry__date">' + esc(r.date) + "</span>" +
+          '<span class="label entry__type">' + esc(r.type) + "</span>" +
           '<span class="title">' + esc(r.title) + "</span>" +
-          '<span class="small">' + esc(r.providerShort ? r.providerShort + " · " + r.clinic : r.clinic) + "</span>" +
-        "</span>" +
-        '<img src="assets/icon-chevron-right.svg" width="20" height="20" alt="" />';
+          '<span class="small muted">' + esc(r.providerShort ? r.providerShort + ", " + r.clinic : r.clinic) + "</span>" +
+        "</span>";
       list.appendChild(b);
     });
   }
@@ -124,19 +129,19 @@
     Api.myAccess().then(function (a) {
       $("#access-active").innerHTML = a.active.length
         ? a.active.map(function (x) {
-            return '<div class="details__row"><span class="access__who"><span>' + esc(x.who) + '</span><span class="small muted">' +
-              until(x.expires) + '</span></span><button type="button" class="link small access__end" data-end="' + esc(x.kind) +
+            return '<div class="row"><span class="access__who"><span>' + esc(x.who) + '</span><span class="small muted">' +
+              until(x.expires) + '</span></span><button type="button" class="small access__end" data-end="' + esc(x.kind) +
               '" data-id="' + esc(x.id) + '">End now</button></div>';
           }).join("")
-        : '<div class="details__row"><span class="muted">No one right now</span></div>';
+        : '<div class="row"><span class="muted">Only you.</span></div>';
       $("#access-log").innerHTML = a.log.length
         ? a.log.map(function (l) {
-            return '<div class="details__row"><span class="access__who"><span>' + esc(l.who) + '</span><span class="small muted">' +
-              esc(l.detail) + "</span></span><span class=\"small muted\">" + when(l.at) + "</span></div>";
+            return '<div class="row"><span class="access__who"><span>' + esc(l.who) + '</span><span class="small muted">' +
+              esc(l.detail) + '</span></span><span class="access__when">' + when(l.at) + "</span></div>";
           }).join("")
-        : '<div class="details__row"><span class="muted">Nothing yet</span></div>';
+        : '<div class="row"><span class="muted">No one has opened your records.</span></div>';
     }).catch(function () {
-      $("#access-active").innerHTML = '<div class="details__row"><span class="muted">Couldn’t load right now.</span></div>';
+      $("#access-active").innerHTML = '<div class="row"><span class="muted">Couldn’t load this right now.</span></div>';
     });
   }
 
@@ -177,36 +182,36 @@
       if (!signedIn()) return;
       pendingConsent = ev;
       openSheet(
-        sheetHead("SHARE REQUEST", ev.clinic + " wants your records") +
-        '<p class="small">Choose what they can see. Access ends in 24 hours.</p>' +
+        sheetHead("Request from the front desk", ev.clinic + " is asking for your records") +
+        '<p class="small muted">Untick anything you’d rather keep private. They can see the rest for 24 hours.</p>' +
         shareChecklist() +
-        '<div class="sheet__actions"><button class="btn btn--primary" type="button" data-consent="approve">Share selected</button>' +
-        '<button class="btn btn--secondary" type="button" data-consent="decline">Don’t share</button></div>'
+        '<div class="sheet__actions"><button class="btn btn--primary" type="button" data-consent="approve">Share ticked sections</button>' +
+        '<button class="btn btn--secondary" type="button" data-consent="decline">Share nothing</button></div>'
       );
     } else if (ev.type === "gone" && pendingConsent && ev.id === pendingConsent.id) {
       pendingConsent = null;
       closeSheet();
-      toast("The clinic finished check-in");
+      toast("The clinic withdrew the request");
     }
   }
 
   function shareLinkSheet() {
-    return sheetHead("SHARE WITH ANY CLINIC", "Create a secure link") +
-      '<p class="small">Opens in any browser, no account needed. Expires in 24 hours.</p>' +
+    return sheetHead("Share by link", "Send a link to the clinic") +
+      '<p class="small muted">It opens in any browser, so the clinic doesn’t need Fabric. It stops working after 24 hours.</p>' +
       shareChecklist() +
       '<div class="sheet__actions"><button class="btn btn--primary" type="button" data-share-link>Create link</button></div>';
   }
   function linkReadySheet(url) {
-    return sheetHead("LINK READY", "Send this to the clinic") +
+    return sheetHead("Link ready", "Paste it into an email or text") +
       '<p class="share-url" id="share-url">' + esc(url) + "</p>" +
       '<div class="sheet__actions"><button class="btn btn--primary" type="button" data-copy-link>Copy link</button>' +
-      '<a class="btn btn--secondary" href="' + esc(url) + '" target="_blank" rel="noopener">Open it</a></div>';
+      '<a class="btn btn--secondary" href="' + esc(url) + '" target="_blank" rel="noopener">See what the clinic will see</a></div>';
   }
 
   function recordSheet(r) {
     return sheetHead(r.type, r.title) +
       '<div class="kv small">' +
-        '<div class="kv__row"><span>Date</span><span>' + esc(r.date) + " · " + esc(r.time) + "</span></div>" +
+        '<div class="kv__row"><span>Date</span><span>' + esc(r.date) + ", " + esc(r.time) + "</span></div>" +
         '<div class="kv__row"><span>Provider</span><span>' + esc(r.provider) + "</span></div>" +
         '<div class="kv__row"><span>Location</span><span>' + esc(r.location) + "</span></div>" +
       "</div>" +
@@ -216,39 +221,37 @@
 
   function transferSheet() {
     var steps = [
-      ["done", "Request sent", "Nov 4 · Brown Health records office"],
-      ["current", "Clinic reviewing", "Usually 2–5 business days"],
-      ["todo", "Delivered to RI Hospital", "We’ll notify you"]
+      ["done", "Request sent", "Nov 4, to the Brown Health records office"],
+      ["current", "Brown Health is reviewing it", "This usually takes 2–5 business days"],
+      ["todo", "Delivered to RI Hospital", "You’ll get a notification"]
     ];
-    return sheetHead("RECORDS TRANSFER", "Brown Health → RI Hospital") +
-      '<div class="progress"><div class="progress__fill"></div></div>' +
+    return sheetHead("Records transfer", "Brown Health → RI Hospital") +
       '<div class="steps">' + steps.map(function (s, i) {
-        return '<div class="step step--' + s[0] + '"><span class="step__dot">' + (s[0] === "done" ? "✓" : i + 1) + "</span>" +
-          '<span><p class="title">' + s[1] + '</p><p class="small">' + s[2] + "</p></span></div>";
+        return '<div class="step step--' + s[0] + '"><span class="step__n">0' + (i + 1) + "</span>" +
+          '<span><p class="title">' + s[1] + '</p><p class="small muted">' + s[2] + "</p></span></div>";
       }).join("") + "</div>" +
-      '<button class="btn btn--primary" type="button" data-toast="Reminder sent to Brown Health">Send a reminder</button>';
+      '<button class="btn btn--secondary" type="button" data-toast="Reminder sent to Brown Health">Nudge Brown Health</button>';
   }
 
   function insuranceSheet() {
     var i = D.insurance;
-    return sheetHead("INSURANCE", "Insurance card") +
+    return sheetHead("Insurance", "Your card") +
       '<div class="ins-card">' +
         '<div class="ins-card__row"><span class="title">' + esc(i.payer) + '</span><span class="label">' + esc(i.plan) + "</span></div>" +
-        '<div><p class="label">MEMBER</p><p class="title">' + esc(D.patient.name) + "</p></div>" +
+        '<div><p class="label">Member</p><p class="title">' + esc(D.patient.name) + "</p></div>" +
         '<div class="ins-card__row">' +
-          '<div><p class="label">MEMBER ID</p><p class="body">' + esc(i.memberId) + "</p></div>" +
-          '<div><p class="label">GROUP</p><p class="body">' + esc(i.group) + "</p></div>" +
+          '<div><p class="label">Member ID</p><p class="mono">' + esc(i.memberId) + "</p></div>" +
+          '<div><p class="label">Group</p><p class="mono">' + esc(i.group) + "</p></div>" +
         "</div>" +
       "</div>" +
       '<button class="btn btn--primary" type="button" data-close>Done</button>';
   }
 
   function newPasswordSheet() {
-    return sheetHead("ACCOUNT", "Set a new password") +
+    return sheetHead("Account", "Choose a new password") +
       '<form class="form" id="new-password-form" novalidate>' +
         '<label class="field"><span class="label">New password</span><span class="input">' +
-          '<img src="assets/icon-lock.svg" width="20" height="20" alt="" />' +
-          '<input type="password" name="password" placeholder="At least 8 characters" autocomplete="new-password" minlength="8" required /></span></label>' +
+          '<input type="password" name="password" placeholder="8 characters or more" autocomplete="new-password" minlength="8" required /></span></label>' +
         '<p class="form__error small" hidden></p>' +
         '<button class="btn btn--primary" type="submit">Save password</button>' +
       "</form>";
@@ -311,9 +314,9 @@
 
   $("#forgot").addEventListener("click", function () {
     var f = $("#signin-form"), email = f.email.value.trim();
-    if (!EMAIL_RE.test(email)) return showError(f, "Enter your email above, then tap Forgot password.", f.email);
+    if (!EMAIL_RE.test(email)) return showError(f, "Type your email above first.", f.email);
     Api.resetPassword(email).then(function () {
-      showError(f, Api.mode === "cloud" ? "If that email has an account, a reset link is on its way." : "Demo mode: no email is sent.", null, true);
+      showError(f, Api.mode === "cloud" ? "If there’s an account for that email, we’ve sent a reset link." : "Offline demo: no email gets sent.", null, true);
     }).catch(function (err) { showError(f, err.message); });
   });
 
@@ -350,7 +353,7 @@
       }
       return afterSignIn().then(function () {
         done(); f.reset(); go("#home");
-        toast("Welcome to Fabric, " + name.split(/\s+/)[0] + "!");
+        toast("Account created. Your Fabric ID is on the Profile tab.");
       });
     }).catch(function (err) { done(); showError(f, err.message); });
   });
@@ -374,7 +377,7 @@
     var consent = t.closest("[data-consent]");
     if (consent && pendingConsent) {
       var ok = consent.getAttribute("data-consent") === "approve", keys = checkedKeys(), req = pendingConsent;
-      if (ok && !keys.length) { toast("Choose at least one thing to share"); return; }
+      if (ok && !keys.length) { toast("Tick at least one section, or tap Share nothing"); return; }
       var done = busy(consent, ok ? "Sharing…" : "One moment…");
       Api.respond(req.id, ok, ok ? keys : [], req.clinic).then(function () {
         pendingConsent = null;
@@ -387,7 +390,7 @@
     var mk = t.closest("[data-share-link]");
     if (mk) {
       var linkKeys = checkedKeys();
-      if (!linkKeys.length) { toast("Choose at least one thing to share"); return; }
+      if (!linkKeys.length) { toast("Tick at least one section"); return; }
       var doneLink = busy(mk, "Creating…");
       Api.createShareLink(linkKeys).then(function (url) {
         openSheet(linkReadySheet(url));
@@ -441,6 +444,7 @@
   });
 
   // ---------- Boot ----------
+  $("#home-date").textContent = new Date().toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
   window.addEventListener("hashchange", route);
   window.addEventListener("load", function () { if (location.hash === "#qr") renderQr(); });
   Api.ready
