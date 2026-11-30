@@ -46,6 +46,31 @@ The anon key is meant to be public. It can only do what the database rules allow
 
 Use `http://localhost:5173` (run `python -m http.server 5173`) rather than double-clicking files.
 
+## Recorded visits with AI summaries
+
+On the clinic's patient packet, **Record visit** walks through:
+
+1. **Consent.** The clinician shows the patient what recording means and ticks that the patient (and anyone else in the room) agreed. Recording can't start until then, and the time of consent is saved with the note.
+2. **Recording.** The browser turns speech into text as people talk (Chrome and Safari; the clinician can also type or fix the text). **Use a sample conversation** fills in a made-up visit for demos.
+3. **AI draft.** The transcript goes to the `visit-summary` Edge Function, which checks that the clinic still has the patient's consent and asks Claude (`claude-opus-5-5`) for a draft: a plain-language summary for the patient, next steps, medicines, tests, follow-up, a SOAP note for the chart, and a list of anything unclear to confirm.
+4. **Review.** The clinician edits the draft and ticks that it matches the visit. Nothing reaches the patient before this.
+5. **Send.** The summary is saved with `save_visit_note()` and shows up as a visit on the patient's timeline, with a line saying it came from a recording they agreed to and who checked it.
+
+Audio is never stored and the transcript isn't saved. In the offline demo there's no server for the API key, so the sample conversation gets a hand-written summary that's labelled as such.
+
+**Set it up (cloud mode):**
+
+1. **SQL Editor** → run [`supabase/visit_notes.sql`](supabase/visit_notes.sql).
+2. Install the [Supabase CLI](https://supabase.com/docs/guides/cli), then from this folder:
+   ```
+   supabase login
+   supabase link --project-ref <your project ref>
+   supabase functions deploy visit-summary
+   supabase secrets set ANTHROPIC_API_KEY=<your key>
+   ```
+
+**Before real patients:** the browser's speech-to-text sends audio to the browser maker's speech service, which isn't covered by a BAA. Real use needs speech-to-text and the model both running under a BAA (for example Anthropic's API under its HIPAA terms, or a self-hosted open model such as Whisper for speech plus an open-weight LLM on HIPAA-eligible cloud infrastructure). All model-specific code is in `draftSummary()` in the Edge Function, so the model can be swapped without touching the app.
+
 ## iPhone 16 format
 
 Sized for iPhone 16 (393 × 852). On desktop it shows inside a phone frame. On an iPhone it fills the screen, respects the safe areas, and can be added to the Home Screen.

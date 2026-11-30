@@ -102,6 +102,7 @@
     if (!m || MONTHS[m[1].toLowerCase()] == null) return null;
     return new Date(+m[3], MONTHS[m[1].toLowerCase()], m[2] ? +m[2] : 1);
   }
+  function fmtDay(d) { return ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear(); }
   function startOfToday() { var d = new Date(); d.setHours(0, 0, 0, 0); return d; }
 
   /* Tiny message bus between tabs/windows of the same site.
@@ -148,6 +149,23 @@
     // "Oct 12, 2026" -> Date (local midnight). Month-only dates count as the 1st.
     parseDate: parseDate,
     isUpcoming: function (r) { var d = parseDate(r.date); return !!d && d > startOfToday(); },
+    // Clinician-approved visit summaries become visits on the timeline (the summary is the visit's summary).
+    withVisitNotes: function (health, notes) {
+      var h = health;
+      h.records = (h.records || []).filter(function (r) { return r.src !== "visit-note"; });
+      (notes || []).forEach(function (n) {
+        var at = new Date(n.createdAt), note = n.note || {};
+        h.records.push({
+          id: "note-" + n.id, date: fmtDay(at), time: at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }),
+          title: note.visitReason ? note.visitReason.charAt(0).toUpperCase() + note.visitReason.slice(1) : "Visit",
+          type: "VISIT", provider: n.clinician, providerShort: n.clinician, clinic: n.clinicName, location: n.clinicName,
+          src: "visit-note", summary: note.patientSummary || "",
+          visitNote: { nextSteps: note.nextSteps || [], medications: note.medications || [], testsOrdered: note.testsOrdered || [],
+                       followUp: note.followUp || "", aiDrafted: !!note.aiDrafted, consentAt: n.consentAt, clinician: n.clinician }
+        });
+      });
+      return h;
+    },
     // Adds (or replaces) everything pulled from one connected source, e.g. a SMART on FHIR portal.
     mergeImport: function (health, imp) {
       var h = JSON.parse(JSON.stringify(health || {}));

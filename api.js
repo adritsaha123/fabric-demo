@@ -91,7 +91,16 @@
               id: d.user.id, full_name: meta.full_name || d.user.email.split("@")[0], dob: meta.dob || null, health: health
             }).select(cols).single().then(unwrap);
           });
-        }).then(toData);
+        }).then(toData).then(function (d) {
+          return sb.from("visit_notes").select("id, clinic_name, clinician, note, consent_at, created_at")
+            .eq("patient_id", uid).order("created_at", { ascending: false }).limit(50)
+            .then(function (r) { return r.error ? [] : r.data; }) // table not set up yet: carry on without notes
+            .then(function (rows) {
+              return window.FabricData.withVisitNotes(d, rows.map(function (n) {
+                return { id: n.id, clinicName: n.clinic_name, clinician: n.clinician, note: n.note, consentAt: n.consent_at, createdAt: n.created_at };
+              }));
+            });
+        });
       },
       saveImport: function (imp) {
         return sb.from("patients").select("health").eq("id", uid).single().then(unwrap).then(function (row) {
@@ -109,8 +118,19 @@
           .then(function (r) { return base() + "view.html?s=" + r.token; });
       },
       watchRequests: function (cb) {
+        var ticks = 0, notesSince = new Date().toISOString();
+        function pollNotes() {
+          sb.from("visit_notes").select("clinic_name, created_at").eq("patient_id", uid)
+            .gt("created_at", notesSince).order("created_at", { ascending: false }).limit(1)
+            .then(function (r) {
+              if (r.error || !r.data.length) return;
+              notesSince = r.data[0].created_at;
+              cb({ type: "note", clinic: r.data[0].clinic_name });
+            });
+        }
         function poll() {
           if (document.hidden || !uid) return;
+          if (++ticks % 5 === 0) pollNotes();
           sb.from("consent_requests").select("id, clinic_name, created_at")
             .eq("patient_id", uid).eq("status", "pending")
             .gt("created_at", new Date(Date.now() - 15 * 60000).toISOString())
@@ -188,13 +208,37 @@
           throw new Error("Only the patient can approve, from their Fabric app.");
         });
       },
-      packet: function (id) { return rpc("get_consented_packet", { p_request: id }).then(packet); }
+      packet: function (id) { return rpc("get_consented_packet", { p_request: id }).then(packet); },
+      // Clinic: draft a visit summary with Claude (Edge Function "visit-summary"; the API key lives there, not here).
+      summarizeVisit: function (o) {
+        return sb.auth.getSession().then(function (r) {
+          var token = r.data.session && r.data.session.access_token;
+          if (!token) throw new Error("Sign in again to use AI summaries.");
+          return fetch(CFG.supabaseUrl.replace(/\/$/, "") + "/functions/v1/visit-summary", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: "Bearer " + token, apikey: CFG.supabaseAnonKey },
+            body: JSON.stringify(o)
+          });
+        }).then(function (res) {
+          return res.json().catch(function () { return {}; }).then(function (b) {
+            if (res.status === 404) throw new Error("AI summaries aren’t set up on this server yet. Write the summary yourself.");
+            if (!res.ok) throw new Error(b.error || "The AI summary didn’t work. Write the summary yourself.");
+            return b;
+          });
+        }, function (err) {
+          if (err instanceof TypeError) throw new Error("Couldn’t reach the AI summary service. Write the summary yourself.");
+          throw err;
+        });
+      },
+      saveVisitNote: function (o) {
+        return rpc("save_visit_note", { p_request: o.requestId, p_clinician: o.clinician, p_consent_at: o.consentAt, p_note: o.note });
+      }
     };
   }
 
   // =========================================================== local (offline demo)
   function localApi() {
-    var USER = "fabric-demo-user", ACCESS = "fabric-demo-access";
+    var USER = "fabric-demo-user", ACCESS = "fabric-demo-access", NOTES = "fabric-demo-visit-notes";
     var approvedItems = {};
     function user() { return store(USER); }
     function access() { return store(ACCESS) || { active: [], log: [] }; }
@@ -229,7 +273,7 @@
         Object.keys(u.imports || {}).forEach(function (k) { d = window.FabricData.mergeImport(d, u.imports[k]); });
         if (u.name) { d.patient.name = u.name; if (d.insurance) d.insurance.subscriber = u.name; }
         if (u.dob) d.patient.dob = usDate(u.dob);
-        return ok(d);
+        return ok(window.FabricData.withVisitNotes(d, store(NOTES) || []));
       },
       saveImport: function (imp) {
         var u = user();
@@ -250,6 +294,7 @@
         Bus.on(function (msg) {
           if (msg.type === "consent-request") cb({ type: "request", id: msg.id, clinic: msg.clinic });
           if (msg.type === "consent-cancel") cb({ type: "gone", id: msg.requestId });
+          if (msg.type === "visit-note") cb({ type: "note", clinic: msg.clinic });
         });
         return function () {};
       },
@@ -302,6 +347,20 @@
       approveAsPatient: function (id) {
         Bus.send({ type: "consent-cancel", requestId: id }); // close the prompt if a patient tab is open
         approvedItems[id] = ALL_KEYS;
+        return ok();
+      },
+      // Offline demo has no server to hold the Claude API key, so the clinician writes the summary.
+      summarizeVisit: function () {
+        return Promise.reject(new Error("AI summaries need the Fabric server. In this offline demo, write the summary yourself."));
+      },
+      saveVisitNote: function (o) {
+        var notes = store(NOTES) || [], now = new Date().toISOString();
+        notes.unshift({ id: String(Date.now()), clinicName: "Riverside Family Practice", clinician: o.clinician,
+                        note: o.note, consentAt: o.consentAt, createdAt: now });
+        store(NOTES, notes.slice(0, 50));
+        addAccess({ kind: "note", id: "note-" + now, who: "Riverside Family Practice", expires: 0 },
+          { who: "Riverside Family Practice", detail: "Added a visit summary (recorded with your consent)", at: Date.now() });
+        Bus.send({ type: "visit-note", clinic: "Riverside Family Practice" });
         return ok();
       },
       packet: function (id) {

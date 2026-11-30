@@ -95,6 +95,7 @@
         '<p class="small muted actions__note">Nothing goes into your chart until you import it.</p>' +
         '<button class="btn btn--secondary" type="button" data-action="pdf">Print / PDF</button>' +
         '<button class="btn btn--secondary" type="button" data-action="import">Import to chart</button>' +
+        '<button class="btn btn--secondary" type="button" data-action="record">Record visit</button>' +
         '<button class="btn btn--primary" type="button" data-action="complete">Finish check-in</button>';
       document.body.appendChild(bar);
     }
@@ -156,7 +157,7 @@
     Api.packet(id).then(function (p) {
       window.FabricData.load(p.data);
       closeScan();
-      current = { keys: p.keys, sharedAt: p.sharedAt, expires: p.expires, insuranceFixed: false };
+      current = { requestId: id, keys: p.keys, sharedAt: p.sharedAt, expires: p.expires, insuranceFixed: false };
       var row = schedule.filter(function (r) { return r.fabric; })[0];
       if (row && row.status !== "done") { row.name = D.patient.name; renderSchedule(); }
       renderPacket();
@@ -249,6 +250,8 @@
       window.print();
     } else if (a === "import") {
       openImport();
+    } else if (a === "record") {
+      openVisit();
     } else if (a === "complete") {
       var row = schedule.filter(function (r) { return r.fabric; })[0];
       row.status = "done"; row.via = "fabric";
@@ -260,9 +263,199 @@
   });
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Escape") return;
-    if (!$("#import-modal").hidden) closeImport();
+    if (!$("#visit-modal").hidden) closeVisit();
+    else if (!$("#import-modal").hidden) closeImport();
     else if (!$("#scan-modal").hidden) closeScan();
   });
+
+  // ---------- Visit recording: consent, record, AI draft, clinician review, send ----------
+  // Made-up conversation for demos (no real patient).
+  function sampleConversation(first) {
+    return [
+      "Doctor: Hi " + first + ", I'm Dr. Alvarez. What brings you in today?",
+      "Patient: I just moved here for school, so I need a new primary care doctor. And my asthma has been acting up when I run.",
+      "Doctor: How often are you getting wheezy?",
+      "Patient: Maybe two or three times a week, usually about ten minutes into a run. It goes away after I stop.",
+      "Doctor: Any night-time coughing or waking up short of breath?",
+      "Patient: No, just with exercise.",
+      "Doctor: Are you still using the albuterol inhaler?",
+      "Patient: Only after it starts. I also take cetirizine every day for allergies.",
+      "Doctor: Your lungs sound clear today and your oxygen is 98 percent. This sounds like exercise-induced symptoms on top of your mild asthma.",
+      "Doctor: Let's have you take two puffs of albuterol about fifteen minutes before you run, instead of waiting until you're wheezy. Keep taking the cetirizine.",
+      "Doctor: I'd also like a breathing test, a spirometry, here in the clinic in the next couple of weeks.",
+      "Patient: Okay. Do I need anything for the cholesterol thing from my last blood test?",
+      "Doctor: Your earlier doctor already ordered a repeat lipid panel for January, so keep that appointment. No medicine for that now.",
+      "Doctor: If you need the inhaler more than twice a week outside of exercise, or it's not helping, call us sooner. Otherwise let's follow up in three months.",
+      "Patient: Sounds good, thanks."
+    ].join("\n");
+  }
+  // Hand-written for the offline demo only, shown with a label saying so (the offline demo can't reach Claude).
+  function sampleSummary() {
+    return {
+      visitReason: "New patient visit and exercise-related asthma",
+      patientSummary: "You came in to start care with us and because your asthma flares up when you run. Your lungs sounded clear and your oxygen level was normal. Dr. Alvarez thinks the wheezing is triggered by exercise. Using your inhaler before you run should help.",
+      nextSteps: ["Take 2 puffs of albuterol about 15 minutes before running.", "Keep taking cetirizine every day.", "Book a breathing test (spirometry) at the clinic in the next 2 weeks.", "Keep your cholesterol blood test in January."],
+      medications: ["Albuterol: now 2 puffs 15 minutes before exercise", "Cetirizine: continue daily"],
+      testsOrdered: ["Spirometry (breathing test)"],
+      followUp: "In 3 months, or sooner if you need your inhaler more than twice a week outside of exercise.",
+      soap: null, checkWithClinician: []
+    };
+  }
+
+  var visit = { consentAt: null, sample: false, rec: null, recording: false, startedAt: 0, elapsed: 0, timer: null, draft: null };
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  function visitStep(name) {
+    ["consent", "record", "review", "busy"].forEach(function (s) { $("#visit-" + s).hidden = s !== name; });
+  }
+  function openVisit() {
+    var first = D.patient.name.split(" ")[0];
+    $$("[data-visit-first]").forEach(function (el) { el.textContent = first; });
+    $$("[data-visit-name]").forEach(function (el) { el.textContent = D.patient.name; });
+    $("#consent-patient").checked = false; $("#consent-room").checked = false;
+    $("#consent-error").hidden = true;
+    $("#transcript").value = ""; $("#rec-note").textContent = "";
+    visit.consentAt = null; visit.sample = false; visit.draft = null; visit.elapsed = 0;
+    visitStep("consent");
+    $("#visit-scrim").hidden = false; $("#visit-modal").hidden = false;
+  }
+  function closeVisit() {
+    stopListening();
+    $("#visit-scrim").hidden = true; $("#visit-modal").hidden = true;
+  }
+
+  // Timer and speech-to-text. Chrome and Safari turn speech into text in the browser's speech service;
+  // elsewhere, type notes or use the sample conversation.
+  function tick() {
+    var s = Math.floor((visit.elapsed + (visit.recording ? Date.now() - visit.startedAt : 0)) / 1000);
+    $("#rec-time").textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+  }
+  function startListening() {
+    visit.recording = true; visit.startedAt = Date.now();
+    $(".rec-bar").classList.remove("is-paused"); $("#rec-state").textContent = "Recording";
+    $("#pause-recording").textContent = "Pause";
+    clearInterval(visit.timer); visit.timer = setInterval(tick, 500); tick();
+    if (!SR) { $("#rec-note").textContent = "This browser can’t turn speech into text. Type notes above, or use the sample conversation."; return; }
+    var rec = new SR();
+    rec.continuous = true; rec.interimResults = true; rec.lang = "en-US";
+    rec.onresult = function (e) {
+      var interim = "";
+      for (var i = e.resultIndex; i < e.results.length; i++) {
+        var txt = e.results[i][0].transcript.trim();
+        if (e.results[i].isFinal) { var box = $("#transcript"); box.value += (box.value ? "\n" : "") + txt; box.scrollTop = box.scrollHeight; }
+        else interim += txt + " ";
+      }
+      $("#rec-note").textContent = interim ? "Hearing: " + interim : "";
+    };
+    rec.onerror = function (e) {
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+        visit.rec = null; stopListening();
+        $(".rec-bar").classList.add("is-paused"); $("#rec-state").textContent = "Not recording";
+        $("#pause-recording").textContent = "Try again";
+        $("#rec-note").textContent = "The microphone is blocked. Allow it in the browser, or type notes and use the sample conversation.";
+      }
+    };
+    rec.onend = function () { if (visit.recording && visit.rec === rec) { try { rec.start(); } catch (err) { /* already running */ } } };
+    visit.rec = rec;
+    try { rec.start(); } catch (err) { /* ignore */ }
+  }
+  function stopListening() {
+    if (visit.recording) visit.elapsed += Date.now() - visit.startedAt;
+    visit.recording = false;
+    clearInterval(visit.timer); tick();
+    if (visit.rec) { var r = visit.rec; visit.rec = null; try { r.stop(); } catch (err) { /* ignore */ } }
+  }
+
+  $("#start-recording").addEventListener("click", function () {
+    var err = $("#consent-error");
+    if (!$("#consent-patient").checked) { err.textContent = "Only record if the patient agrees."; err.hidden = false; return; }
+    if (!$("#consent-room").checked) { err.textContent = "Tell anyone else in the room first, then tick the second box."; err.hidden = false; return; }
+    if (!$("#visit-clinician").value.trim()) { err.textContent = "Enter the clinician’s name."; err.hidden = false; return; }
+    visit.consentAt = new Date().toISOString();
+    $("#rec-consent").textContent = D.patient.name.split(" ")[0] + " agreed at " +
+      new Date(visit.consentAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+    visitStep("record");
+    startListening();
+  });
+  $("#pause-recording").addEventListener("click", function () {
+    if (visit.recording) {
+      stopListening();
+      $(".rec-bar").classList.add("is-paused"); $("#rec-state").textContent = "Paused"; this.textContent = "Resume";
+    } else startListening();
+  });
+  $("#sample-visit").addEventListener("click", function () {
+    visit.sample = true;
+    $("#transcript").value = sampleConversation(D.patient.name.split(" ")[0]);
+  });
+
+  function lines(v) { return String(v || "").split("\n").map(function (s) { return s.trim(); }).filter(Boolean); }
+  function medLine(m) {
+    if (typeof m === "string") return m;
+    var verb = { start: "Start", stop: "Stop", change: "Change", "continue": "Continue" }[m.change] || "";
+    return (verb ? verb + " " : "") + m.name + (m.instructions ? ": " + m.instructions : "");
+  }
+  function fillReview(d, kicker, error) {
+    visit.draft = d || {};
+    d = visit.draft;
+    $("#review-kicker").textContent = kicker;
+    var e = $("#review-error"); e.textContent = error || ""; e.hidden = !error;
+    $("#r-reason").value = d.visitReason || "";
+    $("#r-summary").value = d.patientSummary || "";
+    $("#r-next").value = (d.nextSteps || []).join("\n");
+    $("#r-meds").value = (d.medications || []).map(medLine).join("\n");
+    $("#r-tests").value = (d.testsOrdered || []).join("\n");
+    $("#r-follow").value = d.followUp || "";
+    var s = d.soap;
+    $("#r-soap-wrap").hidden = !s;
+    $("#r-soap").textContent = s ? "S: " + s.subjective + "\n\nO: " + s.objective + "\n\nA: " + s.assessment + "\n\nP: " + s.plan : "";
+    var check = d.checkWithClinician || [];
+    $("#review-check").hidden = !check.length;
+    $("#review-check-list").innerHTML = check.map(function (c) { return "<li>" + esc(c) + "</li>"; }).join("");
+    $("#r-reviewed").checked = false;
+    visitStep("review");
+  }
+
+  $("#stop-recording").addEventListener("click", function () {
+    stopListening();
+    var transcript = $("#transcript").value.trim();
+    if (transcript.length < 40) { $("#rec-note").textContent = "There isn’t enough in the transcript yet to summarize."; return; }
+    visitStep("busy");
+    Api.summarizeVisit({
+      requestId: current.requestId, transcript: transcript, patientFirstName: D.patient.name.split(" ")[0],
+      clinician: $("#visit-clinician").value.trim(), clinic: CLINIC
+    }).then(function (r) {
+      fillReview(Object.assign({ aiDrafted: true, aiModel: r.model }, r.summary), "AI draft. Check it before you send it.");
+    }).catch(function (err) {
+      if (visit.sample && Api.mode !== "cloud") {
+        fillReview(sampleSummary(), "Sample summary, written by hand for the offline demo (AI isn’t connected here).");
+      } else {
+        fillReview({}, "Write the summary", err.message);
+      }
+    });
+  });
+
+  $("#send-note").addEventListener("click", function () {
+    var e = $("#review-error"), btn = this;
+    var summary = $("#r-summary").value.trim();
+    if (!summary) { e.textContent = "Write what the patient should see first."; e.hidden = false; return; }
+    if (!$("#r-reviewed").checked) { e.textContent = "Tick the box once you’ve checked the summary."; e.hidden = false; return; }
+    var d = visit.draft || {};
+    var note = {
+      visitReason: $("#r-reason").value.trim(), patientSummary: summary,
+      nextSteps: lines($("#r-next").value), medications: lines($("#r-meds").value),
+      testsOrdered: lines($("#r-tests").value), followUp: $("#r-follow").value.trim(),
+      soap: d.soap || null, diagnoses: d.diagnoses || [],
+      aiDrafted: !!d.aiDrafted, aiModel: d.aiModel || null, reviewedAt: new Date().toISOString()
+    };
+    btn.disabled = true;
+    Api.saveVisitNote({ requestId: current.requestId, clinician: $("#visit-clinician").value.trim(), consentAt: visit.consentAt, note: note })
+      .then(function () {
+        btn.disabled = false; closeVisit();
+        toast("Visit summary sent to " + D.patient.name.split(" ")[0] + "’s timeline");
+      })
+      .catch(function (err) { btn.disabled = false; e.textContent = err.message; e.hidden = false; });
+  });
+  $("#visit-modal").addEventListener("click", function (e) { if (e.target.closest("[data-close-visit]")) closeVisit(); });
 
   // ---------- Init ----------
   $("#today").textContent = new Date().toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" });

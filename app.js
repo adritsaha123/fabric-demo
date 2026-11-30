@@ -197,6 +197,14 @@
         '<div class="sheet__actions"><button class="btn btn--primary" type="button" data-consent="approve">Share ticked sections</button>' +
         '<button class="btn btn--secondary" type="button" data-consent="decline">Share nothing</button></div>'
       );
+    } else if (ev.type === "note") {
+      if (!signedIn()) return;
+      afterSignIn().then(function () {
+        bindUser();
+        var name = (location.hash || "").replace(/^#/, "");
+        if (name === "timeline") { renderTimeline(); centerToday(); }
+        toast("New visit summary from " + ev.clinic + ". It’s on your timeline.");
+      });
     } else if (ev.type === "gone" && pendingConsent && ev.id === pendingConsent.id) {
       pendingConsent = null;
       closeSheet();
@@ -225,8 +233,21 @@
         '<div class="kv__row"><span>Provider</span><span>' + esc(r.provider) + "</span></div>" +
         '<div class="kv__row"><span>Location</span><span>' + esc(r.location) + "</span></div>" +
       "</div>" +
-      '<p class="body">' + esc(r.summary) + "</p>" +
+      '<p class="body">' + esc(r.summary) + "</p>" + visitNoteHtml(r.visitNote) +
       '<button class="btn btn--light" type="button" data-close>Close</button>';
+  }
+  // Extra sections for a visit summary the clinic sent after recording the visit.
+  function visitNoteHtml(v) {
+    if (!v) return "";
+    function list(title, items) {
+      return items && items.length ? '<div class="note-sec"><p class="label">' + title + '</p><ul class="note-list body">' +
+        items.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>" : "";
+    }
+    var when = v.consentAt ? new Date(v.consentAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "";
+    return list("What to do next", v.nextSteps) + list("Medicines", v.medications) + list("Tests", v.testsOrdered) +
+      (v.followUp ? '<div class="note-sec"><p class="label">Follow-up</p><p class="body">' + esc(v.followUp) + "</p></div>" : "") +
+      '<p class="small muted note-src">' + (v.aiDrafted ? "Drafted by AI from a recording" : "Written from a recording") +
+      (when ? " you agreed to at " + esc(when) : " you agreed to") + ", then checked by " + esc(v.clinician) + ".</p>";
   }
 
   function transferSheet() {

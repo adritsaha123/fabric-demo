@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Momo+Trust+Display&family=Roboto:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="clinic.css?v=9" />
+  <link rel="stylesheet" href="clinic.css?v=10" />
 </head>
 <body>
   <div class="app">
@@ -144,6 +144,80 @@
     </div>
   </div>
 
+  <!-- Visit recording: consent -> record -> AI draft -> clinician review -> send to the patient's timeline -->
+  <div class="modal-scrim" id="visit-scrim" hidden></div>
+  <div class="modal modal--wide" id="visit-modal" role="dialog" aria-modal="true" aria-labelledby="visit-title" hidden>
+    <button class="modal__close" type="button" data-close-visit>Close</button>
+
+    <div id="visit-consent">
+      <p class="label muted">Before you record</p>
+      <h2 class="h-m" id="visit-title">Ask <span data-visit-first>the patient</span> if you can record this visit</h2>
+      <p class="body">Turn the screen to the patient, or read this out:</p>
+      <ul class="consent-points body">
+        <li>We’d like to record this visit so we don’t have to type notes while we talk.</li>
+        <li>The recording is turned into text, and an AI drafts a summary. Your clinician checks it before you see it.</li>
+        <li>The summary goes on your Fabric timeline. The audio isn’t kept.</li>
+        <li>You can say no, or ask us to stop at any time. Your care is the same either way.</li>
+      </ul>
+      <label class="check"><input type="checkbox" id="consent-patient" /><span><b data-visit-name>The patient</b> agrees to this visit being recorded</span></label>
+      <label class="check"><input type="checkbox" id="consent-room" /><span>Anyone else in the room has been told and is OK with it</span></label>
+      <label class="label" for="visit-clinician">Clinician</label>
+      <input id="visit-clinician" class="input input--text" value="Dr. Alvarez" autocomplete="off" />
+      <p class="small error" id="consent-error" hidden></p>
+      <div class="modal__btns">
+        <button class="btn btn--primary" type="button" id="start-recording">Start recording</button>
+        <button class="btn btn--secondary" type="button" data-close-visit>Don’t record</button>
+      </div>
+    </div>
+
+    <div id="visit-record" hidden>
+      <div class="rec-bar">
+        <span class="rec-bar__dot" id="rec-dot"></span>
+        <span class="label" id="rec-state">Recording</span>
+        <span class="mono rec-bar__time" id="rec-time">00:00</span>
+        <span class="small muted rec-bar__who" id="rec-consent"></span>
+      </div>
+      <label class="label" for="transcript">Transcript</label>
+      <textarea id="transcript" class="input input--text transcript" rows="10" placeholder="What’s said appears here. You can also type or fix it."></textarea>
+      <p class="small muted" id="rec-note"></p>
+      <div class="modal__btns">
+        <button class="btn btn--primary" type="button" id="stop-recording">Stop and draft summary</button>
+        <button class="btn btn--secondary" type="button" id="pause-recording">Pause</button>
+        <button class="btn btn--light" type="button" id="sample-visit">Use a sample conversation (demo)</button>
+      </div>
+    </div>
+
+    <div id="visit-review" hidden>
+      <p class="label muted" id="review-kicker">AI draft. Check it before you send it.</p>
+      <h2 class="h-m">Visit summary for <span data-visit-first>the patient</span></h2>
+      <p class="small error" id="review-error" hidden></p>
+      <div class="alert alert--warn" id="review-check" hidden><div class="alert__text small"><strong>Confirm before sending:</strong><ul id="review-check-list"></ul></div></div>
+      <label class="label" for="r-reason">Reason for visit</label>
+      <input id="r-reason" class="input input--text" />
+      <label class="label" for="r-summary">What the patient sees</label>
+      <textarea id="r-summary" class="input input--text" rows="5"></textarea>
+      <label class="label" for="r-next">What to do next <span class="muted">(one per line)</span></label>
+      <textarea id="r-next" class="input input--text" rows="3"></textarea>
+      <label class="label" for="r-meds">Medicines <span class="muted">(one per line)</span></label>
+      <textarea id="r-meds" class="input input--text" rows="2"></textarea>
+      <label class="label" for="r-tests">Tests ordered <span class="muted">(one per line)</span></label>
+      <textarea id="r-tests" class="input input--text" rows="2"></textarea>
+      <label class="label" for="r-follow">Follow-up</label>
+      <input id="r-follow" class="input input--text" />
+      <details class="soap" id="r-soap-wrap" hidden><summary class="label">Clinician note (SOAP), for your chart</summary><pre class="soap__text" id="r-soap"></pre></details>
+      <label class="check"><input type="checkbox" id="r-reviewed" /><span>I’ve read this and it matches the visit</span></label>
+      <div class="modal__btns">
+        <button class="btn btn--primary" type="button" id="send-note">Send to <span data-visit-first>patient</span>’s timeline</button>
+        <button class="btn btn--secondary" type="button" data-close-visit>Discard</button>
+      </div>
+    </div>
+
+    <div id="visit-busy" hidden>
+      <div class="waiting"><span class="waiting__dot"></span><p class="title" id="busy-text">Drafting the summary…</p></div>
+      <p class="small muted">Claude reads the transcript and drafts a summary. Nothing is sent to the patient until you approve it.</p>
+    </div>
+  </div>
+
   <!-- Staff sign-in (cloud mode only) -->
   <div class="modal-scrim" id="gate-scrim" hidden></div>
   <div class="modal" id="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title" hidden>
@@ -164,11 +238,11 @@
 
   <div class="toast small" id="toast" hidden></div>
 
-  <script src="config.js?v=9"></script>
-  <script src="shared.js?v=9"></script>
-  <script src="api.js?v=9"></script>
-  <script src="packet.js?v=9"></script>
-  <script src="export.js?v=9"></script>
-  <script src="clinic.js?v=9"></script>
+  <script src="config.js?v=10"></script>
+  <script src="shared.js?v=10"></script>
+  <script src="api.js?v=10"></script>
+  <script src="packet.js?v=10"></script>
+  <script src="export.js?v=10"></script>
+  <script src="clinic.js?v=10"></script>
 </body>
 </html>

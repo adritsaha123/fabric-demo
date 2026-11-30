@@ -261,3 +261,22 @@ button.scanner:hover { border-color: var(--signal); }
   .sec, .alert, .rec { break-inside: avoid; }
   .rec .rec__body { display: block !important; }
 }
+
+/* Visit recording */
+.input--text { letter-spacing: 0; font-family: var(--font-body); width: 100%; flex: none; }
+textarea.input { resize: vertical; line-height: 1.45; }
+.modal__btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+.consent-points { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.check { display: flex; align-items: flex-start; gap: 10px; font-size: 15px; cursor: pointer; }
+.check input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--ink); flex-shrink: 0; }
+.rec-bar { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--rule); }
+.rec-bar__dot { width: 10px; height: 10px; border-radius: 50%; background: var(--signal); animation: blink 1.2s steps(2, start) infinite; }
+.rec-bar.is-paused .rec-bar__dot { animation: none; background: var(--ink-2); }
+.rec-bar__time { font-size: 15px; }
+.rec-bar__who { margin-left: auto; }
+.transcript { min-height: 180px; }
+.soap { border: 1px solid var(--rule-soft); padding: 10px 12px; }
+.soap summary { cursor: pointer; }
+.soap__text { margin: 10px 0 0; white-space: pre-wrap; font: 13px/1.5 var(--font-body); }
+#review-check-list { margin: 6px 0 0; padding-left: 18px; }
+@media (prefers-reduced-motion: reduce) { .rec-bar__dot { animation: none; } }
