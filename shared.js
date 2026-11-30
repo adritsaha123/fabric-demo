@@ -5,11 +5,11 @@
 
   var DATA = {
     fabricId: "FAB-7Q2K-91",
-    patient: { name: "Adrit Saha", dob: "04/15/2003", sex: "M", phone: "(401) 555-0142", email: "adrit@example.com",
+    patient: { name: "Jane Doe", dob: "04/15/2003", sex: "F", phone: "(401) 555-0142", email: "jane@example.com",
                address: "123 Example St, Providence, RI 02906" },
     insurance: {
       payer: "Blue Cross Blue Shield", plan: "PPO", memberId: "XYZ 8842 1093", group: "00417",
-      subscriber: "Adrit Saha", copay: "$25 primary care",
+      subscriber: "Jane Doe", copay: "$25 primary care",
       onFileMemberId: "XYZ 8842 1001" // what the clinic has on file (out of date) — Fabric catches it
     },
     allergies: [{ name: "Penicillin", reaction: "Hives", severity: "Moderate", src: "brown" }],
