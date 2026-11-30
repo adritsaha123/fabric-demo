@@ -9,7 +9,7 @@
   --signal: #ac3619;
   --blue: #d2e1f1;
   --ok: #2f6b4f;
-  --font-display: "Saira", "Roboto", system-ui, sans-serif; /* logo-style: Saira SemiBold Italic, semi-expanded */
+  --font-display: "DM Sans", "Roboto", system-ui, sans-serif; /* headings and titles: DM Sans Bold */
   --font-body: "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "Roboto", system-ui, sans-serif;
 }
@@ -25,12 +25,12 @@ input { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
 
 /* Type */
-.h-xl { font-family: var(--font-display); font-size: 40px; line-height: 1.1; }
-.h-m { font-family: var(--font-display); font-size: 24px; line-height: 1.2; }
+.h-xl { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.01em; font-size: 40px; line-height: 1.1; }
+.h-m { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.01em; font-size: 24px; line-height: 1.2; }
 .body { font-size: 15px; line-height: 1.45; }
 .small { font-size: 13px; line-height: 1.45; }
 .label { font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; }
-.title { font-size: 16px; font-weight: 600; line-height: 1.3; }
+.title { font-family: var(--font-display); font-size: 16px; font-weight: 700; line-height: 1.3; }
 .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .muted { color: var(--ink-2); }
 .link { color: var(--signal); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
@@ -44,7 +44,7 @@ input { font: inherit; color: inherit; }
   background: var(--paper-2); border-right: 1px solid var(--rule);
 }
 .brand { display: flex; align-items: baseline; gap: 8px; }
-.brand__name { font-family: var(--font-display); font-size: 30px; line-height: 1; }
+.brand__name { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.01em; font-size: 30px; line-height: 1; }
 .brand__tag { color: var(--ink-2); }
 .clinic { display: flex; flex-direction: column; gap: 2px; padding-top: 14px; border-top: 1px solid var(--rule); }
 .nav { display: flex; flex-direction: column; border-top: 1px solid var(--rule-soft); }
@@ -86,7 +86,7 @@ input { font: inherit; color: inherit; }
 .tally { display: grid; grid-template-columns: 2fr 1fr 1fr; margin-bottom: 40px; border-bottom: 1px solid var(--rule-soft); }
 .tally__cell { padding: 0 20px 18px; display: flex; flex-direction: column; gap: 6px; border-left: 1px solid var(--rule-soft); }
 .tally__cell:first-child { padding-left: 0; border-left: 0; }
-.tally__num { font-family: var(--font-display); font-size: 48px; line-height: 1; }
+.tally__num { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.01em; font-size: 48px; line-height: 1; }
 .tally__cell:first-child .tally__num { font-size: 60px; }
 .tally__cell .label { color: var(--ink-2); }
 .tally__cell.is-bumped .tally__num { color: var(--signal); }
@@ -110,7 +110,7 @@ input { font: inherit; color: inherit; }
 .back { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 24px; font-size: 14px; font-weight: 500; }
 .back:hover { text-decoration: underline; text-underline-offset: 3px; }
 .pkt-head { display: grid; grid-template-columns: 1fr auto; gap: 8px 24px; align-items: end; padding-bottom: 18px; border-bottom: 1px solid var(--rule); }
-.pkt-head__name { font-family: var(--font-display); font-size: 44px; line-height: 1.05; }
+.pkt-head__name { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.01em; font-size: 44px; line-height: 1.05; }
 .pkt-head__meta { font-family: var(--font-mono); font-size: 13px; color: var(--ink-2); grid-column: 1; }
 .pkt-head__access { text-align: right; font-size: 13px; color: var(--ink-2); grid-row: 1 / span 2; grid-column: 2; }
 .pkt-head__access strong { display: block; color: var(--ink); font-weight: 600; font-size: 15px; }
