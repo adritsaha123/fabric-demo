@@ -10,7 +10,7 @@
   // ---------- State ----------
   var stats = { fabricCheckins: 1, issuesCaught: 0, outsideRecords: 3 };
   var schedule = [
-    { time: "9:00 AM", name: "Maya Thompson", reason: "Follow-up, blood pressure", status: "done", via: "paper" },
+    { time: "9:00 AM", name: "Linda Thompson", reason: "Follow-up, blood pressure", status: "done", via: "paper" },
     { time: "9:30 AM", name: "Jordan Lee", reason: "Sports physical", status: "done", via: "fabric" },
     { time: "10:30 AM", name: D.patient.name, reason: "New patient visit", status: "arriving", via: "", fabric: true },
     { time: "11:00 AM", name: "Priya Nair", reason: "Sore throat", status: "scheduled", via: "" },
@@ -18,7 +18,7 @@
   ];
   var requests = [
     { patient: "Jordan Lee", to: "Campus Health Services", what: "All visits and immunizations, 2024–2026", signed: "Nov 10", sent: false },
-    { patient: "Maya Thompson", to: "Dr. Okafor, Cardiology", what: "Labs and EKG from the last 12 months", signed: "Nov 11", sent: false },
+    { patient: "Linda Thompson", to: "Dr. Okafor, Cardiology", what: "Labs and EKG from the last 12 months", signed: "Nov 11", sent: false },
     { patient: "Sam Rivera", to: "Patient (own copy)", what: "Complete record", signed: "Nov 12", sent: false }
   ];
   var current = null; // { keys, sharedAt, insuranceFixed }

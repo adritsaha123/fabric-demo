@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,600;9..40,700&family=Roboto:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=15" />
+  <link rel="stylesheet" href="styles.css?v=16" />
 </head>
 <body>
   <div class="phone" id="phone">
@@ -181,7 +181,7 @@
       <div class="content">
         <div class="home__header">
           <p class="label home__date" id="home-date"></p>
-          <h1 class="h-xl">Hi, <span data-bind="firstName">Maya</span>.</h1>
+          <h1 class="h-xl">Hi, <span data-bind="firstName">Jane</span>.</h1>
         </div>
         <form class="search" id="home-search" role="search">
           <input type="search" name="q" placeholder="Search visits, doctors, results" aria-label="Search your records" />
@@ -226,7 +226,7 @@
     <section class="screen app" data-screen="profile" data-tab="profile">
       <div class="content">
         <div class="profile__header">
-          <h1 class="h-xl" data-bind="fullNameStacked">Maya<br />Chen</h1>
+          <h1 class="h-xl" data-bind="fullNameStacked">Jane<br />Doe</h1>
           <a class="qr-btn" href="#qr" aria-label="Show my Fabric ID QR code">
             <img src="assets/icon-qr.svg" width="28" height="28" alt="" />
             <span class="label">My ID</span>
@@ -267,7 +267,7 @@
             <div class="qr__code" id="qr-code" role="img" aria-label="QR code for your Fabric ID"><img src="assets/qr-code.svg" width="250" height="250" alt="" /></div>
             <div class="qr__meta">
               <span class="qr__id" data-bind="fabricId">FAB-7Q2K-91</span>
-              <span class="small muted" data-bind="fullName">Maya Chen</span>
+              <span class="small muted" data-bind="fullName">Jane Doe</span>
             </div>
           </div>
           <p class="small note">Scanning this only sends a request. Nothing is shared until you approve it on this phone.</p>
@@ -293,11 +293,11 @@
     <div class="toast small" id="toast" hidden></div>
   </div>
 
-  <script src="config.js?v=15"></script>
-  <script src="shared.js?v=15"></script>
-  <script src="api.js?v=15"></script>
+  <script src="config.js?v=16"></script>
+  <script src="shared.js?v=16"></script>
+  <script src="api.js?v=16"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-  <script src="smart.js?v=15"></script>
-  <script src="app.js?v=15"></script>
+  <script src="smart.js?v=16"></script>
+  <script src="app.js?v=16"></script>
 </body>
 </html>
