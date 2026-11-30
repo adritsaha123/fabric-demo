@@ -252,8 +252,8 @@
 
   function transferSheet() {
     var steps = [
-      ["done", "Request sent", "Nov 4, to the Brown Health records office"],
-      ["current", "Brown Health is reviewing it", "This usually takes 2–5 business days"],
+      ["done", "Request sent", "Today, to the Brown Health records office"],
+      ["current", "Brown Health is reviewing it", "This will take a couple of minutes"],
       ["todo", "Delivered to RI Hospital", "You’ll get a notification"]
     ];
     return sheetHead("Records transfer", "Brown Health → RI Hospital") +
