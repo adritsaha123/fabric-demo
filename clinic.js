@@ -426,8 +426,8 @@
     }).then(function (r) {
       fillReview(Object.assign({ aiDrafted: true, aiModel: r.model }, r.summary), "AI draft. Check it before you send it.");
     }).catch(function (err) {
-      if (visit.sample && Api.mode !== "cloud") {
-        fillReview(sampleSummary(), "Sample summary, written by hand for the offline demo (AI isn’t connected here).");
+      if (visit.sample && err.aiOff) {
+        fillReview(sampleSummary(), "Sample summary, written by hand for the demo (AI summaries aren’t turned on here yet).");
       } else {
         fillReview({}, "Write the summary", err.message);
       }

@@ -118,6 +118,9 @@ Deno.serve(async (req) => {
   if (!body.requestId) return reply(400, { error: "Missing check-in" });
   if (transcript.length < 40) return reply(400, { error: "The transcript is too short to summarize." });
   if (transcript.length > MAX_TRANSCRIPT_CHARS) return reply(413, { error: "The transcript is too long." });
+  if (!Deno.env.get("ANTHROPIC_API_KEY")) {
+    return reply(503, { error: "AI summaries aren't turned on for this clinic yet. Write the summary below.", code: "ai_off" });
+  }
 
   // Check permissions as the caller (row-level security applies), not as an admin.
   const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {

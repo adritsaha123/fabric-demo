@@ -221,7 +221,11 @@
           });
         }).then(function (res) {
           return res.json().catch(function () { return {}; }).then(function (b) {
-            if (res.status === 404) throw new Error("AI summaries aren’t set up on this server yet. Write the summary yourself.");
+            var e;
+            if (res.status === 404 || b.code === "ai_off") {
+              e = new Error("AI summaries aren’t turned on for this clinic yet. Write the summary yourself.");
+              e.aiOff = true; throw e;
+            }
             if (!res.ok) throw new Error(b.error || "The AI summary didn’t work. Write the summary yourself.");
             return b;
           });
@@ -351,7 +355,9 @@
       },
       // Offline demo has no server to hold the Claude API key, so the clinician writes the summary.
       summarizeVisit: function () {
-        return Promise.reject(new Error("AI summaries need the Fabric server. In this offline demo, write the summary yourself."));
+        var e = new Error("AI summaries need the Fabric server. In this offline demo, write the summary yourself.");
+        e.aiOff = true;
+        return Promise.reject(e);
       },
       saveVisitNote: function (o) {
         var notes = store(NOTES) || [], now = new Date().toISOString();
