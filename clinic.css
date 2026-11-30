@@ -9,7 +9,7 @@
   --signal: #ac3619;
   --blue: #d2e1f1;
   --ok: #2f6b4f;
-  --font-display: "Momo Trust Display", "Roboto", system-ui, sans-serif;
+  --font-display: "Saira", "Roboto", system-ui, sans-serif; /* logo-style: Saira SemiBold Italic, semi-expanded */
   --font-body: "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "Roboto", system-ui, sans-serif;
 }
