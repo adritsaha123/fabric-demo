@@ -1,16 +1,17 @@
-/* Fabric for Clinics and the free clinic view. Same paper, ink and signal colour as the patient app. */
+/* Fabric for Clinics and the free clinic view. Same palette and fonts as the patient app. */
 :root {
-  --paper: #f3eee5;
-  --paper-2: #e9e3d7;
-  --ink: #17181c;
-  --ink-2: #5d5a53;
-  --rule: #17181c;
-  --rule-soft: #d3cbbd;
-  --signal: #e0451f;
-  --ok: #1f6b45;
-  --font-display: "Instrument Serif", Georgia, "Times New Roman", serif;
-  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --paper: #fff9f4;
+  --paper-2: #eef3f9;
+  --ink: #31354a;
+  --ink-2: #6b6f82;
+  --rule: #31354a;
+  --rule-soft: #d2e1f1;
+  --signal: #ac3619;
+  --blue: #d2e1f1;
+  --ok: #2f6b4f;
+  --font-display: "Momo Trust Display", "Roboto", system-ui, sans-serif;
+  --font-body: "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Roboto", system-ui, sans-serif;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -24,13 +25,13 @@ input { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
 
 /* Type */
-.h-xl { font-family: var(--font-display); font-size: 56px; line-height: 0.95; letter-spacing: -0.8px; }
-.h-m { font-family: var(--font-display); font-size: 30px; line-height: 1.05; }
+.h-xl { font-family: var(--font-display); font-size: 40px; line-height: 1.1; }
+.h-m { font-family: var(--font-display); font-size: 24px; line-height: 1.2; }
 .body { font-size: 15px; line-height: 1.45; }
 .small { font-size: 13px; line-height: 1.45; }
 .label { font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; }
 .title { font-size: 16px; font-weight: 600; line-height: 1.3; }
-.mono { font-family: var(--font-mono); }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .muted { color: var(--ink-2); }
 .link { color: var(--signal); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .error { color: var(--signal); }
@@ -74,7 +75,7 @@ input { font: inherit; color: inherit; }
   transition: background-color 0.12s;
 }
 .btn--primary { background: var(--ink); color: var(--paper); }
-.btn--primary:hover { background: #000; }
+.btn--primary:hover { background: #262a3c; }
 .btn--secondary, .btn--light { border: 1px solid var(--ink); color: var(--ink); }
 .btn--secondary:hover, .btn--light:hover { background: var(--paper-2); }
 .btn--signal { background: var(--signal); color: #fff; }
@@ -85,8 +86,8 @@ input { font: inherit; color: inherit; }
 .tally { display: grid; grid-template-columns: 2fr 1fr 1fr; margin-bottom: 40px; border-bottom: 1px solid var(--rule-soft); }
 .tally__cell { padding: 0 20px 18px; display: flex; flex-direction: column; gap: 6px; border-left: 1px solid var(--rule-soft); }
 .tally__cell:first-child { padding-left: 0; border-left: 0; }
-.tally__num { font-family: var(--font-display); font-size: 64px; line-height: 0.9; }
-.tally__cell:first-child .tally__num { font-size: 88px; }
+.tally__num { font-family: var(--font-display); font-size: 48px; line-height: 1; }
+.tally__cell:first-child .tally__num { font-size: 60px; }
 .tally__cell .label { color: var(--ink-2); }
 .tally__cell.is-bumped .tally__num { color: var(--signal); }
 
@@ -109,7 +110,7 @@ input { font: inherit; color: inherit; }
 .back { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 24px; font-size: 14px; font-weight: 500; }
 .back:hover { text-decoration: underline; text-underline-offset: 3px; }
 .pkt-head { display: grid; grid-template-columns: 1fr auto; gap: 8px 24px; align-items: end; padding-bottom: 18px; border-bottom: 1px solid var(--rule); }
-.pkt-head__name { font-family: var(--font-display); font-size: 64px; line-height: 0.92; letter-spacing: -1px; }
+.pkt-head__name { font-family: var(--font-display); font-size: 44px; line-height: 1.05; }
 .pkt-head__meta { font-family: var(--font-mono); font-size: 13px; color: var(--ink-2); grid-column: 1; }
 .pkt-head__access { text-align: right; font-size: 13px; color: var(--ink-2); grid-row: 1 / span 2; grid-column: 2; }
 .pkt-head__access strong { display: block; color: var(--ink); font-weight: 600; font-size: 15px; }
@@ -118,7 +119,7 @@ input { font: inherit; color: inherit; }
 .alert { display: flex; align-items: center; gap: 16px; padding: 14px 0 14px 14px; border-bottom: 1px solid var(--rule-soft); border-left: 3px solid var(--ink); }
 .alert--danger { border-left-color: var(--signal); }
 .alert--danger strong { color: var(--signal); }
-.alert--warn { border-left-color: var(--signal); background: #f6e3d8; }
+.alert--warn { border-left-color: var(--signal); background: #f6e6e0; }
 .alert--ok { border-left-color: var(--ok); }
 .alert__text { flex: 1; }
 .alert code { font-family: var(--font-mono); font-size: 13px; }
@@ -208,7 +209,7 @@ button.scanner:hover { border-color: var(--signal); }
 .file__btns { display: flex; gap: 8px; flex-shrink: 0; }
 .preview {
   margin: 0; max-height: 280px; overflow: auto; padding: 14px; border-radius: 2px;
-  background: var(--ink); color: #e9e4da; font: 12px/1.5 var(--font-mono); white-space: pre-wrap; word-break: break-all;
+  background: var(--ink); color: #eef3f9; font: 12px/1.5 var(--font-mono); white-space: pre-wrap; word-break: break-all;
 }
 .import__send { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px; background: var(--paper-2); }
 
@@ -221,7 +222,7 @@ button.scanner:hover { border-color: var(--signal); }
 /* Smaller screens */
 @media (max-width: 1100px) {
   .req { grid-template-columns: 1fr 1fr; }
-  .tally__cell:first-child .tally__num { font-size: 64px; }
+  .tally__cell:first-child .tally__num { font-size: 48px; }
 }
 @media (max-width: 860px) {
   .app { flex-direction: column; }
@@ -230,13 +231,13 @@ button.scanner:hover { border-color: var(--signal); }
   .nav { flex-direction: row; border-top: 0; }
   .nav__item { border-bottom: 0; }
   .main { padding: 24px 16px 140px; }
-  .h-xl { font-size: 42px; }
-  .pkt-head__name { font-size: 44px; }
+  .h-xl { font-size: 32px; }
+  .pkt-head__name { font-size: 34px; }
   .pkt-head { grid-template-columns: 1fr; }
   .pkt-head__access { grid-row: auto; grid-column: 1; text-align: left; }
   .actions { left: 0; padding: 12px 16px; flex-wrap: wrap; }
   .tally { grid-template-columns: 1fr 1fr 1fr; }
-  .tally__num, .tally__cell:first-child .tally__num { font-size: 44px; }
+  .tally__num, .tally__cell:first-child .tally__num { font-size: 36px; }
   .tally__cell { padding: 0 10px 14px; }
   .schedule th:nth-child(3), .schedule td:nth-child(3) { display: none; }
   .sec { grid-template-columns: 1fr; gap: 10px; }

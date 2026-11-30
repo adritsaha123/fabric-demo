@@ -93,6 +93,12 @@
           });
         }).then(toData);
       },
+      saveSetup: function (setup) {
+        return sb.from("patients").select("health").eq("id", uid).single().then(unwrap).then(function (row) {
+          var health = window.FabricData.applySetup(row.health, setup);
+          return sb.from("patients").update({ health: health }).eq("id", uid).then(unwrap);
+        });
+      },
       createShareLink: function (items) {
         return sb.from("share_links").insert({ items: items }).select("token").single().then(unwrap)
           .then(function (r) { return base() + "view.html?s=" + r.token; });
@@ -214,9 +220,15 @@
 
       loadMyData: function () {
         var u = user() || {}, d = window.FabricData.demo();
-        if (u.name) { d.patient.name = u.name; d.insurance.subscriber = u.name; }
+        if (u.setup) d = window.FabricData.applySetup(d, u.setup);
+        if (u.name) { d.patient.name = u.name; if (d.insurance) d.insurance.subscriber = u.name; }
         if (u.dob) d.patient.dob = usDate(u.dob);
         return ok(d);
+      },
+      saveSetup: function (setup) {
+        var u = user();
+        if (u) { u.setup = setup; store(USER, u); }
+        return ok();
       },
       createShareLink: function (items) {
         var t = Date.now();

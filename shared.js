@@ -12,20 +12,20 @@
       subscriber: "Adrit Saha", copay: "$25 primary care",
       onFileMemberId: "XYZ 8842 1001" // what the clinic has on file (out of date) — Fabric catches it
     },
-    allergies: [{ name: "Penicillin", reaction: "Hives", severity: "Moderate" }],
+    allergies: [{ name: "Penicillin", reaction: "Hives", severity: "Moderate", src: "brown" }],
     medications: [
-      { name: "Cetirizine 10 mg", sig: "1 tablet daily", since: "2024" },
-      { name: "Albuterol HFA 90 mcg", sig: "2 puffs as needed for wheezing", since: "2019" }
+      { name: "Cetirizine 10 mg", sig: "1 tablet daily", since: "2024", src: "cvs" },
+      { name: "Albuterol HFA 90 mcg", sig: "2 puffs as needed for wheezing", since: "2019", src: "brown" }
     ],
     conditions: [
-      { name: "Mild intermittent asthma", since: "2019" },
-      { name: "Seasonal allergic rhinitis", since: "2015" }
+      { name: "Mild intermittent asthma", since: "2019", src: "brown" },
+      { name: "Seasonal allergic rhinitis", since: "2015", src: "brown" }
     ],
     immunizations: [
-      { name: "Influenza (seasonal)", date: "Jan 8, 2026" },
-      { name: "Tdap", date: "Aug 2021" },
-      { name: "MenACWY (meningococcal)", date: "Jul 2021" },
-      { name: "COVID-19 (2025–26)", date: "Oct 2025" }
+      { name: "Influenza (seasonal)", date: "Jan 8, 2026", src: "cvs" },
+      { name: "Tdap", date: "Aug 2021", src: "cvs" },
+      { name: "MenACWY (meningococcal)", date: "Jul 2021", src: "cvs" },
+      { name: "COVID-19 (2025–26)", date: "Oct 2025", src: "cvs" }
     ],
     intake: {
       reason: "New patient visit — establish primary care near campus",
@@ -36,27 +36,45 @@
     },
     records: [
       {
+        id: "physical-27", date: "Oct 14, 2027", time: "9:30 AM", title: "Annual Physical",
+        type: "APPOINTMENT", provider: "Dr. Patel, MD", providerShort: "Dr. Patel",
+        clinic: "Brown Health", location: "Brown Health, Providence", src: "brown",
+        summary: "Booked at your last physical. Brown Health will send a reminder a week before."
+      },
+      {
+        id: "lipids", date: "Jan 15, 2027", time: "8:00 AM", title: "Cholesterol Recheck",
+        type: "LAB ORDER", provider: "Quest Diagnostics", providerShort: "",
+        clinic: "Quest Diagnostics", location: "Quest Diagnostics, Providence", src: "quest",
+        summary: "Fasting lipid panel ordered by Dr. Patel. Don't eat for 9–12 hours before. Water is fine."
+      },
+      {
+        id: "derm-follow", date: "Dec 9, 2026", time: "3:00 PM", title: "Dermatology Follow-up",
+        type: "APPOINTMENT", provider: "Dr. Chen, MD", providerShort: "Dr. Chen",
+        clinic: "RI Hospital", location: "RI Hospital, Providence", src: "rih",
+        summary: "Six-month mole check. Bring the photo from your May visit if you have it."
+      },
+      {
         id: "physical", date: "Oct 12, 2026", time: "9:30 AM", title: "Annual Physical",
         type: "APPOINTMENT", provider: "Dr. Patel, MD", providerShort: "Dr. Patel",
-        clinic: "Brown Health", location: "Brown Health, Providence",
+        clinic: "Brown Health", location: "Brown Health, Providence", src: "brown",
         summary: "Routine checkup. Vitals normal, labs ordered. Follow up in 12 months."
       },
       {
         id: "blood", date: "Aug 3, 2026", time: "7:45 AM", title: "Blood Panel Results",
         type: "LAB RESULT", provider: "Quest Diagnostics", providerShort: "",
-        clinic: "Quest Diagnostics", location: "Quest Diagnostics, Providence",
+        clinic: "Quest Diagnostics", location: "Quest Diagnostics, Providence", src: "quest",
         summary: "Complete blood count and metabolic panel. All values within normal range. Cholesterol slightly elevated — discuss at next visit."
       },
       {
         id: "derm", date: "May 20, 2026", time: "2:15 PM", title: "Dermatology Visit",
         type: "APPOINTMENT", provider: "Dr. Chen, MD", providerShort: "Dr. Chen",
-        clinic: "RI Hospital", location: "RI Hospital, Providence",
+        clinic: "RI Hospital", location: "RI Hospital, Providence", src: "rih",
         summary: "Skin check. One mole photographed for monitoring. No biopsy needed. Return in 6 months."
       },
       {
         id: "flu", date: "Jan 8, 2026", time: "11:00 AM", title: "Flu Vaccine",
         type: "IMMUNIZATION", provider: "CVS Pharmacist", providerShort: "",
-        clinic: "CVS MinuteClinic", location: "CVS MinuteClinic, Thayer St",
+        clinic: "CVS MinuteClinic", location: "CVS MinuteClinic, Thayer St", src: "cvs",
         summary: "Seasonal influenza vaccine (quadrivalent) administered, left arm. No adverse reaction observed."
       }
     ],
@@ -71,6 +89,20 @@
       { key: "intake", label: "Intake form" }
     ]
   };
+
+  var SOURCES = [
+    { id: "brown", name: "Brown Health", detail: "Primary care. Visits, conditions, prescriptions" },
+    { id: "rih", name: "RI Hospital", detail: "Specialist visits" },
+    { id: "quest", name: "Quest Diagnostics", detail: "Lab results and orders" },
+    { id: "cvs", name: "CVS MinuteClinic", detail: "Vaccines and pharmacy fills" }
+  ];
+  var MONTHS = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+  function parseDate(str) {
+    var m = /^([A-Za-z]{3})[a-z]*\.?\s+(?:(\d{1,2}),\s*)?(\d{4})/.exec(String(str || "").trim());
+    if (!m || MONTHS[m[1].toLowerCase()] == null) return null;
+    return new Date(+m[3], MONTHS[m[1].toLowerCase()], m[2] ? +m[2] : 1);
+  }
+  function startOfToday() { var d = new Date(); d.setHours(0, 0, 0, 0); return d; }
 
   /* Tiny message bus between tabs/windows of the same site.
      BroadcastChannel where available, localStorage "storage" events as a fallback. */
@@ -111,6 +143,22 @@
   window.FABRIC_DATA = DATA;
   window.FabricData = {
     demo: function () { return JSON.parse(JSON.stringify(DEMO)); },
+    // Places a new account can pull records from (simulated: every record here is made up).
+    sources: SOURCES,
+    // "Oct 12, 2026" -> Date (local midnight). Month-only dates count as the 1st.
+    parseDate: parseDate,
+    isUpcoming: function (r) { var d = parseDate(r.date); return !!d && d > startOfToday(); },
+    // Builds a new account's health data from what they entered during sign-up.
+    applySetup: function (health, setup) {
+      var h = JSON.parse(JSON.stringify(health || {})), srcs = (setup && setup.sources) || [];
+      h.insurance = setup && setup.insurance ? setup.insurance : null;
+      ["allergies", "medications", "conditions", "immunizations", "records"].forEach(function (k) {
+        h[k] = (h[k] || []).filter(function (x) { return srcs.indexOf(x.src) !== -1; });
+      });
+      h.importedFrom = srcs.slice();
+      h.importConsentAt = srcs.length ? new Date().toISOString() : null;
+      return h;
+    },
     load: function (obj) {
       Object.keys(DATA).forEach(function (k) { if (k !== "shareItems") delete DATA[k]; });
       Object.keys(obj || {}).forEach(function (k) { if (k !== "shareItems") DATA[k] = obj[k]; });

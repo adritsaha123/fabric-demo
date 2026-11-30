@@ -76,7 +76,7 @@
     var box = $("#qr-code");
     if (!window.QRCode || qrFor === D.fabricId) return;
     box.innerHTML = "";
-    new window.QRCode(box, { text: D.fabricId, width: 250, height: 250, colorDark: "#17181c", colorLight: "#ffffff",
+    new window.QRCode(box, { text: D.fabricId, width: 250, height: 250, colorDark: "#31354a", colorLight: "#ffffff",
       correctLevel: window.QRCode.CorrectLevel.M });
     box.removeAttribute("title");
     qrFor = D.fabricId;
@@ -84,44 +84,53 @@
 
   // ---------- Timeline ----------
   var filterQuery = "";
+  // ---------- Timeline: oldest at the top, today in the middle, upcoming below, joined by one thread ----------
+  var TODAY_FMT = { month: "short", day: "numeric", year: "numeric" };
   function renderTimeline() {
-    var list = $("#entries");
+    var list = $("#entries"), F = window.FabricData;
     list.innerHTML = "";
     var q = filterQuery.toLowerCase();
     var items = (D.records || []).filter(function (r) {
       return !q || [r.title, r.provider, r.clinic, r.location, r.type, r.date].join(" ").toLowerCase().indexOf(q) !== -1;
-    });
+    }).map(function (r) { return { r: r, t: (F.parseDate(r.date) || new Date(0)).getTime() }; })
+      .sort(function (a, b) { return a.t - b.t; });
     var filterBar = $(".filter");
     filterBar.hidden = !q;
     $("span", filterBar).textContent = items.length + " result" + (items.length === 1 ? "" : "s") + " for “" + filterQuery + "”";
 
     if (!items.length) {
-      list.innerHTML = '<p class="empty body">Nothing matches that search.</p>';
+      list.classList.remove("thread");
+      list.innerHTML = q
+        ? '<p class="empty body">Nothing matches that search.</p>'
+        : '<p class="empty body">No records yet. Records you import, and visits shared with you, show up here.</p>';
       return;
     }
-    var lastYear = null;
-    items.forEach(function (r) {
-      var parts = String(r.date).split(", "), day = parts[0], year = parts[1] || "";
-      if (year && year !== lastYear) {
-        lastYear = year;
-        var y = document.createElement("p");
-        y.className = "year";
-        y.textContent = year;
-        list.appendChild(y);
-      }
-      var b = document.createElement("button");
-      b.type = "button";
-      b.className = "entry";
-      b.setAttribute("data-record", r.id);
-      b.innerHTML =
-        '<span class="entry__date"><b>' + esc(day) + "</b>" + esc(r.time || "") + "</span>" +
-        '<span class="entry__text">' +
-          '<span class="label entry__type">' + esc(r.type) + "</span>" +
-          '<span class="title">' + esc(r.title) + "</span>" +
-          '<span class="small muted">' + esc(r.providerShort ? r.providerShort + ", " + r.clinic : r.clinic) + "</span>" +
-        "</span>";
-      list.appendChild(b);
+    list.classList.add("thread");
+    var html = "", todayDone = false;
+    function todayMark() {
+      todayDone = true;
+      return '<div class="knot knot--today" id="today"><span class="label">Today</span><span class="mono">' +
+        esc(new Date().toLocaleDateString("en-US", TODAY_FMT)) + "</span></div>";
+    }
+    items.forEach(function (x) {
+      var r = x.r, up = F.isUpcoming(r);
+      if (up && !todayDone) html += todayMark();
+      html += '<button type="button" class="event' + (up ? " event--upcoming" : "") + '" data-record="' + esc(r.id) + '">' +
+        '<span class="event__meta"><span class="label event__type">' + esc(up ? "Upcoming · " + r.type : r.type) + "</span>" +
+        '<span class="mono">' + esc(r.date) + "</span></span>" +
+        '<span class="title">' + esc(r.title) + "</span>" +
+        '<span class="small muted">' + esc(r.providerShort ? r.providerShort + ", " + r.clinic : r.clinic) + "</span>" +
+        "</button>";
     });
+    if (!todayDone) html += todayMark();
+    list.innerHTML = html;
+  }
+  // Put today in the middle of the screen.
+  function centerToday() {
+    var box = $('[data-screen="timeline"] .content'), mark = $("#today");
+    if (!box || !mark) return;
+    var top = mark.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
+    box.scrollTop = Math.max(0, top - box.clientHeight / 2 + mark.offsetHeight / 2);
   }
 
   // ---------- Profile: who can see your records ----------
@@ -211,7 +220,8 @@
   function recordSheet(r) {
     return sheetHead(r.type, r.title) +
       '<div class="kv small">' +
-        '<div class="kv__row"><span>Date</span><span>' + esc(r.date) + ", " + esc(r.time) + "</span></div>" +
+        '<div class="kv__row"><span>Date</span><span>' + esc(r.date) + ", " + esc(r.time) +
+          (window.FabricData.isUpcoming(r) ? " (upcoming)" : "") + "</span></div>" +
         '<div class="kv__row"><span>Provider</span><span>' + esc(r.provider) + "</span></div>" +
         '<div class="kv__row"><span>Location</span><span>' + esc(r.location) + "</span></div>" +
       "</div>" +
@@ -235,7 +245,13 @@
 
   function insuranceSheet() {
     var i = D.insurance;
+    if (!i || !i.payer) {
+      return sheetHead("Insurance", "No card on file") +
+        '<p class="body muted">You said you don’t have insurance when you signed up. If you share this section, the clinic sees there’s no card on file.</p>' +
+        '<button class="btn btn--primary" type="button" data-close>Done</button>';
+    }
     return sheetHead("Insurance", "Your card") +
+      (i.cardImage ? '<img class="ins-card__photo" src="' + esc(i.cardImage) + '" alt="Photo of your insurance card" />' : "") +
       '<div class="ins-card">' +
         '<div class="ins-card__row"><span class="title">' + esc(i.payer) + '</span><span class="label">' + esc(i.plan) + "</span></div>" +
         '<div><p class="label">Member</p><p class="title">' + esc(D.patient.name) + "</p></div>" +
@@ -279,10 +295,12 @@
     });
 
     bindUser();
+    if (name === "signup" && !signup) setStep(1);
     if (name === "timeline") renderTimeline();
     if (name === "qr") renderQr();
     if (name === "profile") renderAccess();
     ($(".content", screen) || screen).scrollTop = 0;
+    if (name === "timeline") centerToday();
   }
   function go(hash) { if (location.hash === hash) route(); else location.hash = hash; }
 
@@ -307,7 +325,7 @@
     if (!pw) return showError(f, "Enter your password.", f.password);
     clearError(f);
     var done = busy($('button[type="submit"]', f), "Signing in…");
-    Api.signIn(email, pw).then(afterSignIn).then(function () {
+    Api.signIn(email, pw).then(afterSignIn).then(function () { return applyPending(email); }).then(function () {
       done(); f.reset(); go("#home");
     }).catch(function (err) { done(); showError(f, err.message); });
   });
@@ -329,6 +347,20 @@
     dobInput.value = out;
   });
 
+  // ---------- Sign up: account, then insurance, then records import ----------
+  var signup = null; // { account, insurance, photo }
+  function setStep(n) {
+    $$(".setup-step").forEach(function (el) { el.hidden = +el.getAttribute("data-step") !== n; });
+    $("#signup-step").textContent = "Step " + n + " of 3";
+    $("#signup-back").setAttribute("href", n === 1 ? "#opening" : "#signup");
+    $("#signup-back").setAttribute("data-step-back", n === 1 ? "" : String(n - 1));
+    $('[data-screen="signup"]').scrollTop = 0;
+  }
+  $("#signup-back").addEventListener("click", function (e) {
+    var to = +this.getAttribute("data-step-back");
+    if (to) { e.preventDefault(); setStep(to); }
+  });
+
   $("#signup-form").addEventListener("submit", function (e) {
     e.preventDefault();
     var f = e.target;
@@ -342,21 +374,132 @@
     if (pw.length < 8) return showError(f, "Password must be at least 8 characters.", f.password);
     if (!f.terms.checked) return showError(f, "Please agree to the Terms and Privacy Policy.");
     clearError(f);
-    var done = busy($('button[type="submit"]', f), "Creating account…");
     var iso = dob.slice(4) + "-" + dob.slice(0, 2) + "-" + dob.slice(2, 4);
-    Api.signUp({ name: name, dob: iso, email: email, password: pw }).then(function (r) {
-      if (r.needsConfirm) {
-        done(); f.reset();
+    signup = { account: { name: name, dob: iso, email: email, password: pw }, insurance: null, photo: null };
+    setStep(2);
+  });
+
+  // Insurance photo: shrink to ~640px wide so it fits in the account record.
+  var photoInput = $('#insurance-form [name="photo"]');
+  photoInput.addEventListener("change", function () {
+    var file = photoInput.files && photoInput.files[0];
+    if (!file || !signup) return;
+    var img = new Image(), url = URL.createObjectURL(file);
+    img.onload = function () {
+      var scale = Math.min(1, 640 / img.naturalWidth), c = document.createElement("canvas");
+      c.width = Math.round(img.naturalWidth * scale); c.height = Math.round(img.naturalHeight * scale);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      signup.photo = c.toDataURL("image/jpeg", 0.72);
+      var prev = $(".card-photo__img");
+      prev.src = signup.photo; prev.hidden = false;
+      $(".card-photo__empty").hidden = true; $(".card-photo__change").hidden = false;
+      $(".card-photo").classList.add("has-photo");
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); showError($("#insurance-form"), "That file isn’t an image we can read. Try a JPG or PNG."); };
+    img.src = url;
+  });
+
+  $("#insurance-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var f = e.target, v = function (k) { return f[k].value.trim(); };
+    if (!v("payer")) return showError(f, "Enter your insurance company, or tap “I don’t have insurance”.", f.payer);
+    if (!v("memberId")) return showError(f, "Enter the member ID from your card.", f.memberId);
+    clearError(f);
+    signup.insurance = { payer: v("payer"), plan: v("plan"), memberId: v("memberId"), group: v("group"),
+                         subscriber: signup.account.name, cardImage: signup.photo || null };
+    renderSources(); setStep(3);
+  });
+  $("#no-insurance").addEventListener("click", function () {
+    signup.insurance = null; renderSources(); setStep(3);
+  });
+
+  function renderSources() {
+    $("#import-sources").innerHTML = window.FabricData.sources.map(function (src) {
+      return '<label class="share-item"><input type="checkbox" name="source" value="' + src.id + '" checked />' +
+        '<span class="checkbox"><img src="assets/icon-check.svg" width="16" height="16" alt="" /></span>' +
+        '<span class="source__text"><span>' + esc(src.name) + '</span><span class="small muted">' + esc(src.detail) + "</span></span>" +
+        '<span class="source__status" data-status="' + src.id + '"></span></label>';
+    }).join("");
+  }
+  function countFrom(id) {
+    var d = window.FabricData.demo(), n = 0;
+    ["allergies", "medications", "conditions", "immunizations", "records"].forEach(function (k) {
+      n += d[k].filter(function (x) { return x.src === id; }).length;
+    });
+    return n;
+  }
+  // Simulated: each provider answers in turn, quickly, so the person sees what came from where.
+  function runImport(ids) {
+    return ids.reduce(function (p, id) {
+      return p.then(function () {
+        var el = $('[data-status="' + id + '"]');
+        el.textContent = "Requesting…";
+        return new Promise(function (r) { setTimeout(r, 380); }).then(function () {
+          var n = countFrom(id);
+          el.textContent = n + " item" + (n === 1 ? "" : "s"); el.classList.add("is-done");
+        });
+      });
+    }, Promise.resolve());
+  }
+
+  // If the account needs email confirmation, keep the setup on this device until the first sign-in.
+  var PENDING = "fabric-pending-setup";
+  function readPending(email) {
+    try { var p = JSON.parse(localStorage.getItem(PENDING) || "null"); return p && p.email === email ? p.setup : null; }
+    catch (e) { return null; }
+  }
+  function writePending(email, setup) {
+    try { localStorage.setItem(PENDING, JSON.stringify(setup ? { email: email, setup: setup } : null)); } catch (e) { /* storage blocked */ }
+  }
+  function applyPending(email) {
+    var setup = readPending(email);
+    if (!setup) return Promise.resolve();
+    return Api.saveSetup(setup).then(function () { writePending(email, null); return afterSignIn(); });
+  }
+
+  function lockImport(on) { $$("#import-form button").forEach(function (b) { b.disabled = on; }); }
+  function finishSignup(sources, btn) {
+    var a = signup.account, setup = { insurance: signup.insurance, sources: sources };
+    var done = busy(btn, sources.length ? "Importing…" : "Creating account…");
+    lockImport(true);
+    (sources.length ? runImport(sources) : Promise.resolve()).then(function () {
+      return Api.signUp({ name: a.name, dob: a.dob, email: a.email, password: a.password });
+    }).then(function (r) {
+      if (r.needsConfirm) { writePending(a.email, setup); return "confirm"; }
+      return afterSignIn().then(function () { return Api.saveSetup(setup); }).then(afterSignIn);
+    }).then(function (result) {
+      done(); lockImport(false); resetSignup();
+      if (result === "confirm") {
         go("#signin");
-        showError($("#signin-form"), "Check your email to confirm your account, then sign in.", null, true);
+        showError($("#signin-form"), "Check your email to confirm your account, then sign in. Your insurance and records get added then.", null, true);
         return;
       }
-      return afterSignIn().then(function () {
-        done(); f.reset(); go("#home");
-        toast("Account created. Your Fabric ID is on the Profile tab.");
-      });
-    }).catch(function (err) { done(); showError(f, err.message); });
+      go(sources.length ? "#timeline" : "#home");
+      toast(sources.length ? "Account created. Your records are on the timeline." : "Account created. Your Fabric ID is on the Profile tab.");
+    }).catch(function (err) {
+      done(); lockImport(false);
+      $$(".source__status").forEach(function (el) { el.textContent = ""; el.classList.remove("is-done"); });
+      setStep(1); showError($("#signup-form"), err.message);
+    });
+  }
+  function resetSignup() {
+    signup = null;
+    ["#signup-form", "#insurance-form", "#import-form"].forEach(function (s) { $(s).reset(); clearError($(s)); });
+    $(".card-photo").classList.remove("has-photo");
+    $(".card-photo__img").hidden = true; $(".card-photo__empty").hidden = false; $(".card-photo__change").hidden = true;
+    setStep(1);
+  }
+
+  $("#import-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var f = e.target, ids = $$("#import-sources input:checked").map(function (c) { return c.value; });
+    if (!ids.length) return showError(f, "Tick at least one place, or tap “Skip for now”.");
+    if (!f.consent.checked) return showError(f, "Tick the box to allow the request, or tap “Skip for now”.");
+    clearError(f);
+    finishSignup(ids, $('button[type="submit"]', f));
   });
+  $("#skip-import").addEventListener("click", function () { finishSignup([], this); });
 
   // ---------- Clicks ----------
   document.addEventListener("click", function (e) {

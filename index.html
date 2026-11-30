@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <!-- iPhone 16: maximum-scale stops Safari zooming in when a 15px input is focused (pinch-zoom still works) -->
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#f3eee5" />
+  <meta name="theme-color" content="#fff9f4" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -15,8 +15,8 @@
   <link rel="icon" href="assets/logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=8" />
+  <link href="https://fonts.googleapis.com/css2?family=Momo+Trust+Display&family=Roboto:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=9" />
 </head>
 <body>
   <div class="phone" id="phone">
@@ -34,10 +34,10 @@
 
     <!-- Opening -->
     <section class="screen opening" data-screen="opening">
-      <img class="opening__mark" src="assets/logo.png" alt="" />
-      <h1 class="opening__title">Fabric</h1>
-      <div class="opening__rule"></div>
-      <p class="opening__lede">Your medical records, on your phone. <em>You</em> pick what each clinic sees.</p>
+      <div class="opening__brand">
+        <img class="opening__mark" src="assets/logo.png" alt="" />
+        <h1 class="opening__title">Fabric</h1>
+      </div>
       <ul class="opening__facts">
         <li><span>01</span><span>Show a QR code at check-in instead of filling in the clipboard.</span></li>
         <li><span>02</span><span>Approve each request on your phone, one section at a time.</span></li>
@@ -45,7 +45,7 @@
       </ul>
       <div class="spacer"></div>
       <div class="opening__actions">
-        <a class="btn btn--primary" href="#signup">Create an account</a>
+        <a class="btn btn--primary" href="#signup">Create account</a>
         <a class="btn btn--secondary" href="#signin">Sign in</a>
       </div>
     </section>
@@ -76,43 +76,100 @@
       <p class="switch"><span>No account yet?</span><a class="link" href="#signup">Create one</a></p>
     </section>
 
-    <!-- Sign Up -->
+    <!-- Sign Up: 1 account, 2 insurance, 3 import records -->
     <section class="screen auth" data-screen="signup">
       <div class="topbar">
-        <a class="back-link" href="#opening">← Back</a>
-        <img class="topbar__logo" src="assets/logo.png" alt="Fabric" />
+        <a class="back-link" href="#opening" id="signup-back">← Back</a>
+        <span class="label muted" id="signup-step">Step 1 of 3</span>
       </div>
-      <div class="heading">
-        <h1 class="h-xl">Create an account</h1>
-        <p class="body muted">Free for patients. This is a demo, so use a made-up name and birthday.</p>
+
+      <div class="setup-step" data-step="1">
+        <div class="heading">
+          <h1 class="h-xl">Create account</h1>
+          <p class="body muted">Free for patients. This is a demo, so use a made-up name and birthday.</p>
+        </div>
+        <form class="form form--tight" id="signup-form" novalidate>
+          <label class="field">
+            <span class="label">Full name</span>
+            <span class="input"><input type="text" name="name" placeholder="First and last name" autocomplete="name" required /></span>
+          </label>
+          <label class="field">
+            <span class="label">Date of birth</span>
+            <span class="input"><input type="text" name="dob" placeholder="MM / DD / YYYY" inputmode="numeric" maxlength="14" required /></span>
+          </label>
+          <label class="field">
+            <span class="label">Email</span>
+            <span class="input"><input type="email" name="email" placeholder="you@example.com" autocomplete="email" required /></span>
+          </label>
+          <label class="field">
+            <span class="label">Password</span>
+            <span class="input"><input type="password" name="password" placeholder="8 characters or more" autocomplete="new-password" minlength="8" required /></span>
+          </label>
+          <label class="terms">
+            <input type="checkbox" name="terms" checked />
+            <span class="checkbox"><img src="assets/icon-check.svg" width="14" height="14" alt="" /></span>
+            <span class="small">I agree to the Terms and Privacy Policy</span>
+          </label>
+          <p class="form__error small" hidden></p>
+          <button class="btn btn--primary" type="submit">Continue</button>
+        </form>
+        <p class="switch"><span>Have an account?</span><a class="link" href="#signin">Sign in</a></p>
       </div>
-      <form class="form form--tight" id="signup-form" novalidate>
-        <label class="field">
-          <span class="label">Full name</span>
-          <span class="input"><input type="text" name="name" placeholder="First and last name" autocomplete="name" required /></span>
-        </label>
-        <label class="field">
-          <span class="label">Date of birth</span>
-          <span class="input"><input type="text" name="dob" placeholder="MM / DD / YYYY" inputmode="numeric" maxlength="14" required /></span>
-        </label>
-        <label class="field">
-          <span class="label">Email</span>
-          <span class="input"><input type="email" name="email" placeholder="you@example.com" autocomplete="email" required /></span>
-        </label>
-        <label class="field">
-          <span class="label">Password</span>
-          <span class="input"><input type="password" name="password" placeholder="8 characters or more" autocomplete="new-password" minlength="8" required /></span>
-        </label>
-        <label class="terms">
-          <input type="checkbox" name="terms" checked />
-          <span class="checkbox"><img src="assets/icon-check.svg" width="14" height="14" alt="" /></span>
-          <span class="small">I agree to the Terms and Privacy Policy</span>
-        </label>
-        <p class="form__error small" hidden></p>
-        <button class="btn btn--primary" type="submit">Create account</button>
-      </form>
-      <div class="spacer"></div>
-      <p class="switch"><span>Have an account?</span><a class="link" href="#signin">Sign in</a></p>
+
+      <div class="setup-step" data-step="2" hidden>
+        <div class="heading">
+          <h1 class="h-xl">Insurance</h1>
+          <p class="body muted">Add your card if you have one. A clinic only sees it when you share it.</p>
+        </div>
+        <form class="form form--tight" id="insurance-form" novalidate>
+          <label class="card-photo">
+            <input type="file" name="photo" accept="image/*" />
+            <img class="card-photo__img" alt="Front of your insurance card" hidden />
+            <span class="card-photo__empty"><span class="title">Add a photo of the front</span><span class="small muted">Optional. Stored with your account.</span></span>
+            <span class="card-photo__change small link" hidden>Replace photo</span>
+          </label>
+          <label class="field">
+            <span class="label">Insurance company</span>
+            <span class="input"><input type="text" name="payer" placeholder="e.g. Blue Cross Blue Shield" /></span>
+          </label>
+          <div class="field-pair">
+            <label class="field">
+              <span class="label">Plan</span>
+              <span class="input"><input type="text" name="plan" placeholder="PPO" /></span>
+            </label>
+            <label class="field">
+              <span class="label">Group</span>
+              <span class="input"><input type="text" name="group" placeholder="00417" /></span>
+            </label>
+          </div>
+          <label class="field">
+            <span class="label">Member ID</span>
+            <span class="input"><input type="text" name="memberId" placeholder="As printed on the card" autocapitalize="characters" /></span>
+          </label>
+          <p class="form__error small" hidden></p>
+          <button class="btn btn--primary" type="submit">Continue</button>
+          <button class="btn btn--secondary" type="button" id="no-insurance">I don’t have insurance</button>
+        </form>
+      </div>
+
+      <div class="setup-step" data-step="3" hidden>
+        <div class="heading">
+          <h1 class="h-xl">Your records</h1>
+          <p class="body muted">Fabric can ask the places you’ve been seen for copies of your records and put them on your timeline.</p>
+        </div>
+        <form class="form form--tight" id="import-form" novalidate>
+          <div class="share-list" id="import-sources"></div>
+          <label class="terms terms--top">
+            <input type="checkbox" name="consent" />
+            <span class="checkbox"><img src="assets/icon-check.svg" width="14" height="14" alt="" /></span>
+            <span class="small">I allow Fabric to request my records from the places I ticked and keep a copy in my account. I can delete them at any time.</span>
+          </label>
+          <p class="small muted">Demo: these providers and records are made up. Nothing real is requested.</p>
+          <p class="form__error small" hidden></p>
+          <button class="btn btn--primary" type="submit">Import and create account</button>
+          <button class="btn btn--secondary" type="button" id="skip-import">Skip for now</button>
+        </form>
+      </div>
     </section>
 
     <!-- Home -->
@@ -155,7 +212,7 @@
       <div class="content">
         <div class="heading heading--tight">
           <h1 class="h-xl">Timeline</h1>
-          <p class="body muted">Visits, results and vaccines, newest first.</p>
+          <p class="body muted">Past visits above, today in the middle, what’s booked below.</p>
         </div>
         <p class="filter small" hidden><span></span> <button type="button" class="link small" id="clear-filter">Clear</button></p>
         <div class="entries" id="entries"></div>
@@ -167,10 +224,10 @@
       <div class="content">
         <div class="profile__header">
           <h1 class="h-xl" data-bind="fullNameStacked">Maya<br />Chen</h1>
-          <div class="profile__id">
-            <span class="label">Fabric ID</span>
-            <a href="#qr" data-bind="fabricId">FAB-7Q2K-91</a>
-          </div>
+          <a class="qr-btn" href="#qr" aria-label="Show my Fabric ID QR code">
+            <img src="assets/icon-qr.svg" width="28" height="28" alt="" />
+            <span class="label">My ID</span>
+          </a>
         </div>
         <section class="sect">
           <div class="sect__head"><h2 class="label">Your details</h2></div>
@@ -228,10 +285,10 @@
     <div class="toast small" id="toast" hidden></div>
   </div>
 
-  <script src="config.js?v=8"></script>
-  <script src="shared.js?v=8"></script>
-  <script src="api.js?v=8"></script>
+  <script src="config.js?v=9"></script>
+  <script src="shared.js?v=9"></script>
+  <script src="api.js?v=9"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-  <script src="app.js?v=8"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>
