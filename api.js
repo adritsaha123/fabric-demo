@@ -93,6 +93,11 @@
           });
         }).then(toData);
       },
+      saveImport: function (imp) {
+        return sb.from("patients").select("health").eq("id", uid).single().then(unwrap).then(function (row) {
+          return sb.from("patients").update({ health: window.FabricData.mergeImport(row.health, imp) }).eq("id", uid).then(unwrap);
+        });
+      },
       saveSetup: function (setup) {
         return sb.from("patients").select("health").eq("id", uid).single().then(unwrap).then(function (row) {
           var health = window.FabricData.applySetup(row.health, setup);
@@ -221,9 +226,15 @@
       loadMyData: function () {
         var u = user() || {}, d = window.FabricData.demo();
         if (u.setup) d = window.FabricData.applySetup(d, u.setup);
+        Object.keys(u.imports || {}).forEach(function (k) { d = window.FabricData.mergeImport(d, u.imports[k]); });
         if (u.name) { d.patient.name = u.name; if (d.insurance) d.insurance.subscriber = u.name; }
         if (u.dob) d.patient.dob = usDate(u.dob);
         return ok(d);
+      },
+      saveImport: function (imp) {
+        var u = user();
+        if (u) { u.imports = u.imports || {}; u.imports[imp.src] = imp; store(USER, u); }
+        return ok();
       },
       saveSetup: function (setup) {
         var u = user();

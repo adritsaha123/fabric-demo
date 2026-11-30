@@ -298,7 +298,7 @@
     if (name === "signup" && !signup) setStep(1);
     if (name === "timeline") renderTimeline();
     if (name === "qr") renderQr();
-    if (name === "profile") renderAccess();
+    if (name === "profile") { renderAccess(); renderConnections(); }
     ($(".content", screen) || screen).scrollTop = 0;
     if (name === "timeline") centerToday();
   }
@@ -459,7 +459,7 @@
   }
 
   function lockImport(on) { $$("#import-form button").forEach(function (b) { b.disabled = on; }); }
-  function finishSignup(sources, btn) {
+  function finishSignup(sources, btn, connect) {
     var a = signup.account, setup = { insurance: signup.insurance, sources: sources };
     var done = busy(btn, sources.length ? "Importing…" : "Creating account…");
     lockImport(true);
@@ -469,10 +469,12 @@
       if (r.needsConfirm) { writePending(a.email, setup); return "confirm"; }
       return afterSignIn().then(function () { return Api.saveSetup(setup); }).then(afterSignIn);
     }).then(function (result) {
+      if (connect && result !== "confirm") return window.FabricSmart.authorize(window.FabricSmart.sandbox, "#timeline");
       done(); lockImport(false); resetSignup();
       if (result === "confirm") {
         go("#signin");
-        showError($("#signin-form"), "Check your email to confirm your account, then sign in. Your insurance and records get added then.", null, true);
+        showError($("#signin-form"), "Check your email to confirm your account, then sign in. Your insurance and records get added then." +
+          (connect ? " Connect your portal from the Profile tab." : ""), null, true);
         return;
       }
       go(sources.length ? "#timeline" : "#home");
@@ -500,6 +502,44 @@
     finishSignup(ids, $('button[type="submit"]', f));
   });
   $("#skip-import").addEventListener("click", function () { finishSignup([], this); });
+  $("#connect-smart").addEventListener("click", function () {
+    var f = $("#import-form");
+    if (!f.consent.checked) return showError(f, "Tick the box below to allow the request first.");
+    clearError(f);
+    finishSignup([], this, true);
+  });
+
+  // ---------- Connected records (SMART on FHIR) ----------
+  function renderConnections() {
+    var c = D.connections || [];
+    $("#connections").innerHTML = c.length
+      ? c.map(function (x) {
+          var n = (D.records || []).filter(function (r) { return r.src === x.id; }).length;
+          return '<div class="row"><span class="access__who"><span>' + esc(x.name) + '</span><span class="small muted">' +
+            esc((x.patient ? "As " + x.patient + ". " : "") + n + " records, " + new Date(x.at).toLocaleDateString("en-US", { month: "short", day: "numeric" })) +
+            '</span></span><button class="link small" type="button" data-reconnect="' + esc(x.id) + '">Refresh</button></div>';
+        }).join("")
+      : '<p class="row small muted">Nothing connected yet.</p>';
+  }
+  function connectPortal() {
+    window.FabricSmart.authorize(window.FabricSmart.sandbox, "#profile").catch(function (err) { toast(err.message); });
+  }
+  $("#connect-portal").addEventListener("click", connectPortal);
+  $("#connections").addEventListener("click", function (e) { if (e.target.closest("[data-reconnect]")) connectPortal(); });
+
+  // Back from the portal: swap the code for a token, read the records, save them to the account.
+  function finishPortalImport(cb) {
+    var back = cb.saved.returnHash;
+    if (!signedIn()) { window.FabricSmart.clearUrl("#signin"); toast("Sign in, then connect your portal from the Profile tab."); return Promise.resolve(); }
+    toast("Importing your records…");
+    return window.FabricSmart.finish(cb)
+      .then(function (imp) { return Api.saveImport(imp).then(afterSignIn).then(function () { return imp; }); })
+      .then(function (imp) {
+        window.FabricSmart.clearUrl(back);
+        toast("Imported " + imp.records.length + " records" + (imp.source.patient ? " for " + imp.source.patient : "") + " from " + imp.source.name + ".");
+      })
+      .catch(function (err) { window.FabricSmart.clearUrl(back); toast(err.message); });
+  }
 
   // ---------- Clicks ----------
   document.addEventListener("click", function (e) {
@@ -593,6 +633,10 @@
   Api.ready
     .then(function () { return Api.signedIn() ? afterSignIn() : null; })
     .catch(function (err) { toast(err.message); })
+    .then(function () {
+      var cb = window.FabricSmart && window.FabricSmart.pending();
+      return cb ? finishPortalImport(cb) : null;
+    })
     .then(function () {
       route();
       Api.onRecovery(function () { openSheet(newPasswordSheet()); });

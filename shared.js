@@ -148,6 +148,15 @@
     // "Oct 12, 2026" -> Date (local midnight). Month-only dates count as the 1st.
     parseDate: parseDate,
     isUpcoming: function (r) { var d = parseDate(r.date); return !!d && d > startOfToday(); },
+    // Adds (or replaces) everything pulled from one connected source, e.g. a SMART on FHIR portal.
+    mergeImport: function (health, imp) {
+      var h = JSON.parse(JSON.stringify(health || {}));
+      ["allergies", "medications", "conditions", "immunizations", "records"].forEach(function (k) {
+        h[k] = (h[k] || []).filter(function (x) { return x.src !== imp.src; }).concat(imp[k] || []);
+      });
+      h.connections = (h.connections || []).filter(function (c) { return c.id !== imp.src; }).concat([imp.source]);
+      return h;
+    },
     // Builds a new account's health data from what they entered during sign-up.
     applySetup: function (health, setup) {
       var h = JSON.parse(JSON.stringify(health || {})), srcs = (setup && setup.sources) || [];

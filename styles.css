@@ -355,3 +355,8 @@ input { font: inherit; color: inherit; }
 .source__status { margin-left: auto; font-family: var(--font-mono); font-size: 12px; color: var(--ink-2); white-space: nowrap; }
 .source__status.is-done { color: var(--ok); }
 .ins-card__photo { display: block; width: 100%; aspect-ratio: 1.586; object-fit: cover; border: 1px solid var(--rule); }
+
+/* Patient portal connector */
+.connect { display: flex; flex-direction: column; gap: 12px; padding: 14px; border: 1px solid var(--rule); }
+.connect__text { display: flex; flex-direction: column; gap: 4px; }
+.connect-more { align-self: flex-start; margin-top: 12px; }

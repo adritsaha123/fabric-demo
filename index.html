@@ -158,15 +158,23 @@
           <p class="body muted">Fabric can ask the places you’ve been seen for copies of your records and put them on your timeline.</p>
         </div>
         <form class="form form--tight" id="import-form" novalidate>
+          <div class="connect">
+            <div class="connect__text">
+              <p class="title">Connect a patient portal</p>
+              <p class="small muted">You sign in to your provider, approve, and come back here. This demo uses the SMART Health IT test portal, which only has made-up patients.</p>
+            </div>
+            <button class="btn btn--primary" type="button" id="connect-smart">Connect and create account</button>
+          </div>
+          <p class="label muted">Or use sample providers</p>
           <div class="share-list" id="import-sources"></div>
           <label class="terms terms--top">
             <input type="checkbox" name="consent" />
             <span class="checkbox"><img src="assets/icon-check.svg" width="14" height="14" alt="" /></span>
-            <span class="small">I allow Fabric to request my records from the places I ticked and keep a copy in my account. I can delete them at any time.</span>
+            <span class="small">I allow Fabric to request my records from the portal or places I pick and keep a copy in my account. I can delete them at any time.</span>
           </label>
           <p class="small muted">Demo: these providers and records are made up. Nothing real is requested.</p>
           <p class="form__error small" hidden></p>
-          <button class="btn btn--primary" type="submit">Import and create account</button>
+          <button class="btn btn--secondary" type="submit">Import samples and create account</button>
           <button class="btn btn--secondary" type="button" id="skip-import">Skip for now</button>
         </form>
       </div>
@@ -237,6 +245,11 @@
             <div class="row"><span class="row__k">Pharmacy</span><span data-bind="pharmacy">CVS · Thayer St</span></div>
           </div>
         </section>
+        <section class="sect">
+          <div class="sect__head"><h2 class="label">Connected records</h2></div>
+          <div class="rows" id="connections"></div>
+          <button class="link small connect-more" type="button" id="connect-portal">Connect a patient portal</button>
+        </section>
         <section class="sect" aria-labelledby="access-title">
           <div class="sect__head"><h2 class="label" id="access-title">Who can see your records</h2></div>
           <div class="rows" id="access-active"></div>
@@ -289,6 +302,7 @@
   <script src="shared.js?v=9"></script>
   <script src="api.js?v=9"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+  <script src="smart.js?v=9"></script>
   <script src="app.js?v=9"></script>
 </body>
 </html>
