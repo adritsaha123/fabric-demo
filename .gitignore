@@ -1,5 +1,7 @@
 # Private documents: never publish
 *.docx
 *.pdf
+*.xlsx
 .claude/
 supabase/.temp/
+Walkthrough screenshots/
