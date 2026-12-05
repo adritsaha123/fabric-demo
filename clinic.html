@@ -8,8 +8,8 @@
   <link rel="icon" href="assets/logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,600;9..40,700&family=Roboto:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="clinic.css?v=18" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="clinic.css?v=25" />
 </head>
 <body>
   <div class="app">
@@ -25,11 +25,16 @@
       </div>
       <nav class="nav">
         <button class="nav__item is-active" type="button" data-view="checkin">Front desk</button>
+        <button class="nav__item" type="button" data-view="patients">Patients</button>
+        <button class="nav__item" type="button" data-view="appointments">Appointments</button>
+        <button class="nav__item" type="button" data-view="intake">Intake</button>
         <button class="nav__item" type="button" data-view="requests">Records requests <span class="badge" id="req-badge">3</span></button>
+        <button class="nav__item" type="button" data-view="summaries">Visit summaries</button>
+        <button class="nav__item" type="button" data-view="settings">Settings</button>
       </nav>
       <div class="side__spacer"></div>
       <a class="side__link" href="index.html" target="_blank" rel="noopener">Open the patient app ↗</a>
-      <button class="side__link" type="button" id="staff-signout" hidden>Sign out</button>
+      <button class="side__link" type="button" id="staff-signout">Log out</button>
       <p class="side__note small">Demo. Every patient here is made up.</p>
     </aside>
 
@@ -53,7 +58,6 @@
         <div class="panel">
           <div class="panel__head">
             <h2 class="h-m">Today</h2>
-            <p class="small muted">Patients with a Fabric ID skip the clipboard.</p>
           </div>
           <table class="schedule">
             <thead><tr><th class="label">Time</th><th class="label">Patient</th><th class="label">Reason</th><th class="label">Status</th><th></th></tr></thead>
@@ -78,6 +82,45 @@
         </header>
         <p class="body intro muted">Each patient signed the release in Fabric. Check what’s being sent, then send it. No fax machine involved.</p>
         <div class="requests" id="requests"></div>
+      </section>
+
+      <!-- Patients view -->
+      <section class="view" data-view="patients">
+        <header class="top"><div><p class="label">Directory</p><h1 class="h-xl">Patients</h1></div></header>
+        <div class="panel"><table class="schedule">
+          <thead><tr><th class="label">Patient</th><th class="label">Fabric ID</th><th class="label">Next visit</th><th></th></tr></thead>
+          <tbody id="patients"></tbody>
+        </table></div>
+      </section>
+
+      <!-- Appointments view -->
+      <section class="view" data-view="appointments">
+        <header class="top"><div><p class="label">Schedule</p><h1 class="h-xl">Appointments</h1></div></header>
+        <div id="appointments"></div>
+      </section>
+
+      <!-- Intake view -->
+      <section class="view" data-view="intake">
+        <header class="top"><div><p class="label">Today</p><h1 class="h-xl">Intake</h1></div></header>
+        <p class="body intro muted">Who has filled in their intake, and how. Patients with a Fabric ID share theirs when you scan.</p>
+        <div class="panel"><table class="schedule">
+          <thead><tr><th class="label">Time</th><th class="label">Patient</th><th class="label">Intake</th><th></th></tr></thead>
+          <tbody id="intake"></tbody>
+        </table></div>
+      </section>
+
+      <!-- Visit summaries view -->
+      <section class="view" data-view="summaries">
+        <header class="top"><div><p class="label">Sent to patients</p><h1 class="h-xl">Visit summaries</h1></div></header>
+        <div id="summaries"></div>
+      </section>
+
+      <!-- Settings view -->
+      <section class="view" data-view="settings">
+        <header class="top"><div><p class="label">Clinic</p><h1 class="h-xl">Settings</h1></div></header>
+        <div class="panel"><table class="schedule">
+          <tbody id="settings"></tbody>
+        </table></div>
       </section>
     </main>
   </div>
@@ -238,11 +281,11 @@
 
   <div class="toast small" id="toast" hidden></div>
 
-  <script src="config.js?v=18"></script>
-  <script src="shared.js?v=18"></script>
-  <script src="api.js?v=18"></script>
-  <script src="packet.js?v=18"></script>
-  <script src="export.js?v=18"></script>
-  <script src="clinic.js?v=18"></script>
+  <script src="config.js?v=22"></script>
+  <script src="shared.js?v=22"></script>
+  <script src="api.js?v=22"></script>
+  <script src="packet.js?v=22"></script>
+  <script src="export.js?v=22"></script>
+  <script src="clinic.js?v=24"></script>
 </body>
 </html>

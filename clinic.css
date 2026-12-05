@@ -9,9 +9,9 @@
   --signal: #ac3619;
   --blue: #d2e1f1;
   --ok: #2f6b4f;
-  --font-display: "DM Sans", "Roboto", system-ui, sans-serif; /* headings and titles: DM Sans Bold */
-  --font-body: "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "Roboto", system-ui, sans-serif;
+  --font-display: "DM Sans", system-ui, sans-serif; /* headings and titles: DM Sans Bold */
+  --font-body: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "DM Sans", system-ui, sans-serif;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -65,6 +65,7 @@ input { font: inherit; color: inherit; }
 
 .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding-bottom: 18px; margin-bottom: 28px; border-bottom: 1px solid var(--rule); }
 .top .label { color: var(--ink-2); margin-bottom: 10px; }
+#today { font-size: 14px; font-weight: 600; }
 .intro { max-width: 600px; margin: -12px 0 24px; }
 
 /* Buttons */
@@ -163,6 +164,14 @@ input { font: inherit; color: inherit; }
 .actions__note { margin-right: auto; }
 
 /* Records requests */
+.appt + .appt { margin-top: 36px; }
+.appt .h-m { margin-bottom: 8px; }
+#settings td.label { width: 200px; color: var(--ink-2); font-size: 12px; }
+#settings td:last-child { text-align: left; }
+#patients td:first-child { font-family: inherit; font-size: 15px; width: 32%; }
+.appt .schedule { table-layout: fixed; }
+.appt .schedule th:nth-child(2) { width: 32%; }
+.appt .schedule th:nth-child(4) { width: 0; }
 .requests { display: flex; flex-direction: column; border-top: 1px solid var(--rule); }
 .req { display: grid; grid-template-columns: 1fr 1.5fr 1fr auto; gap: 20px; align-items: baseline; padding: 18px 0; border-bottom: 1px solid var(--rule-soft); }
 .req__col { display: flex; flex-direction: column; gap: 4px; }

@@ -15,8 +15,8 @@
   <link rel="icon" href="assets/logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,600;9..40,700&family=Roboto:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=18" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=26" />
 </head>
 <body>
   <div class="phone" id="phone">
@@ -187,27 +187,35 @@
           <input type="search" name="q" placeholder="Search visits, doctors, results" aria-label="Search your records" />
           <span class="search__key" aria-hidden="true">↵</span>
         </form>
-        <section class="sect">
-          <div class="sect__head"><h2 class="label">Records transfer</h2><span class="label">Step 2 of 3</span></div>
-          <div class="transfer">
-            <p class="transfer__route">Brown Health <span>→</span> RI Hospital</p>
-            <div>
-              <div class="stepbar"><i class="is-done"></i><i class="is-current"></i><i></i></div>
-              <div class="stepbar__labels label" style="margin-top:6px"><span>Sent</span><span class="is-current">In review</span><span>Delivered</span></div>
-            </div>
-            <div class="transfer__foot">
-              <p class="small muted">Requested today. This will take a couple of minutes.</p>
-              <button class="link small" type="button" data-open="transfer">Details</button>
-            </div>
-          </div>
+        <a class="home-qr" href="#qr" aria-label="Show my Fabric QR code full screen">
+          <span class="home-qr__code" id="home-qr"><img src="assets/qr-code.svg" alt="" /></span>
+          <span class="home-pin">
+            <span class="label muted">Fabric PIN</span>
+            <span class="home-pin__v" data-bind="fabricId">FAB-7Q2K-91</span>
+            <span class="small muted">Show the code at the front desk, or read out the PIN.</span>
+          </span>
+        </a>
+        <section class="tile tile--wide" aria-labelledby="upcoming-title">
+          <div class="tile__head"><h2 class="label" id="upcoming-title">Upcoming appointment</h2><a class="link small" href="#timeline">See all</a></div>
+          <div class="upcoming" id="upcoming"></div>
         </section>
-        <section class="sect">
-          <div class="sect__head"><h2 class="label">On this phone</h2></div>
-          <div class="rows">
-            <a class="row row--link" href="#qr"><span>Fabric ID</span><span class="row__v"><span class="mono" data-bind="fabricId">FAB-7Q2K-91</span><span class="row__go">→</span></span></a>
-            <button class="row row--link" type="button" data-open="insurance"><span>Insurance card</span><span class="row__v"><span data-bind="insurer">Blue Cross Blue Shield</span><span class="row__go">→</span></span></button>
-          </div>
-        </section>
+        <div class="tile-pair">
+          <button class="tile tile--btn" type="button" data-open="documents">
+            <span class="tile__n" id="doc-count">0</span>
+            <span class="tile__k">Records</span>
+            <span class="tile__go" aria-hidden="true">→</span>
+          </button>
+          <button class="tile tile--btn" type="button" data-open="medications">
+            <span class="tile__n" id="med-count">0</span>
+            <span class="tile__k">Active medications</span>
+            <span class="tile__go" aria-hidden="true">→</span>
+          </button>
+        </div>
+        <label class="upload">
+          <input type="file" id="upload-input" accept="image/*,application/pdf" />
+          <span class="upload__plus" aria-hidden="true">+</span>
+          <span class="upload__text"><span class="title">Upload records</span><span class="small muted">A photo or PDF of a paper record</span></span>
+        </label>
       </div>
     </section>
 
@@ -236,7 +244,7 @@
           <div class="sect__head"><h2 class="label">Your details</h2></div>
           <div class="rows">
             <div class="row"><span class="row__k">Primary care</span><span>Dr. Patel</span></div>
-            <div class="row"><span class="row__k">Insurance</span><span data-bind="insurer">Blue Cross Blue Shield</span></div>
+            <button class="row row--link" type="button" data-open="insurance"><span class="row__k">Insurance</span><span class="row__v"><span data-bind="insurer">Blue Cross Blue Shield</span><span class="row__go">→</span></span></button>
             <div class="row"><span class="row__k">Pharmacy</span><span data-bind="pharmacy">CVS · Thayer St</span></div>
           </div>
         </section>
@@ -293,11 +301,11 @@
     <div class="toast small" id="toast" hidden></div>
   </div>
 
-  <script src="config.js?v=18"></script>
-  <script src="shared.js?v=18"></script>
-  <script src="api.js?v=18"></script>
+  <script src="config.js?v=26"></script>
+  <script src="shared.js?v=26"></script>
+  <script src="api.js?v=26"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-  <script src="smart.js?v=18"></script>
-  <script src="app.js?v=18"></script>
+  <script src="smart.js?v=26"></script>
+  <script src="app.js?v=26"></script>
 </body>
 </html>

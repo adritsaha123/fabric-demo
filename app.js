@@ -46,7 +46,7 @@
     return Api.loadMyData().then(function (data) {
       window.FabricData.load(data);
       loaded = true;
-      qrFor = null;
+      qrFor = {};
       if (!stopWatching) stopWatching = Api.watchRequests(onRequest);
     });
   }
@@ -71,16 +71,83 @@
     });
   }
 
-  var qrFor = null;
-  function renderQr() {
-    var box = $("#qr-code");
-    if (!window.QRCode || qrFor === D.fabricId) return;
+  var qrFor = {};
+  function renderQr(sel) {
+    sel = sel || "#qr-code";
+    var box = $(sel);
+    if (!box || !window.QRCode || qrFor[sel] === D.fabricId) return;
     box.innerHTML = "";
     new window.QRCode(box, { text: D.fabricId, width: 250, height: 250, colorDark: "#31354a", colorLight: "#ffffff",
       correctLevel: window.QRCode.CorrectLevel.M });
     box.removeAttribute("title");
-    qrFor = D.fabricId;
+    qrFor[sel] = D.fabricId;
   }
+
+  // ---------- Home ----------
+  var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  function byDate(dir) {
+    var F = window.FabricData;
+    return function (a, b) { return dir * ((F.parseDate(a.date) || 0) - (F.parseDate(b.date) || 0)); };
+  }
+  function pastRecords() {
+    return (D.records || []).filter(function (r) { return !window.FabricData.isUpcoming(r); }).sort(byDate(-1));
+  }
+  function renderHome() {
+    renderQr("#home-qr");
+    var F = window.FabricData;
+    var up = (D.records || []).filter(F.isUpcoming).sort(byDate(1)).slice(0, 1);
+    $("#upcoming").innerHTML = up.length
+      ? up.map(function (r) {
+          var d = F.parseDate(r.date);
+          return '<button type="button" class="up-row" data-record="' + esc(r.id) + '">' +
+            '<span class="up-date"><span>' + MON[d.getMonth()] + "</span><b>" + d.getDate() + "</b></span>" +
+            '<span class="up-row__text"><span class="title">' + esc(r.title) + '</span><span class="small muted">' +
+            esc((r.time ? r.time + " · " : "") + r.clinic) + "</span></span>" +
+            '<span class="row__go">→</span></button>';
+        }).join("")
+      : '<p class="small muted" style="padding:12px 0">Nothing booked.</p>';
+    $("#doc-count").textContent = pastRecords().length;
+    $("#med-count").textContent = (D.medications || []).length;
+  }
+  function documentsSheet() {
+    var docs = pastRecords();
+    return sheetHead("Records", docs.length + " on file") +
+      (docs.length ? '<div class="rows">' + docs.map(function (r) {
+        return '<button type="button" class="row row--link doc-row" data-record="' + esc(r.id) + '"><span class="access__who"><span>' +
+          esc(r.title) + '</span><span class="small muted">' + esc(r.clinic) + '</span></span><span class="access__when">' +
+          esc(r.date) + "</span></button>";
+      }).join("") + "</div>" : '<p class="body muted">No records yet. Upload one from Home, or connect a portal on the Profile tab.</p>') +
+      '<button class="btn btn--light" type="button" data-close>Close</button>';
+  }
+  function medicationsSheet() {
+    var meds = D.medications || [];
+    return sheetHead("Active medications", meds.length + " active") +
+      (meds.length ? '<div class="rows">' + meds.map(function (m) {
+        return '<div class="row"><span class="access__who"><span>' + esc(m.name) + '</span><span class="small muted">' +
+          esc(m.sig || "") + '</span></span><span class="access__when">' + esc(m.since ? "Since " + m.since : "") + "</span></div>";
+      }).join("") + "</div>" : '<p class="body muted">No active medications.</p>') +
+      '<button class="btn btn--light" type="button" data-close>Close</button>';
+  }
+  // Upload: adds the document to your records. Demo: only its name and date are kept, not the file itself.
+  $("#upload-input").addEventListener("change", function () {
+    var input = this, file = input.files && input.files[0];
+    if (!file) return;
+    var now = new Date(), F = window.FabricData;
+    var mine = (D.records || []).filter(function (r) { return r.src === "uploads"; });
+    var rec = {
+      id: "upload-" + now.getTime(), date: MON[now.getMonth()] + " " + now.getDate() + ", " + now.getFullYear(),
+      time: now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }),
+      title: file.name.replace(/\.[^.]+$/, "") || "Uploaded record", type: "UPLOADED", provider: "Uploaded by you", providerShort: "",
+      clinic: "Uploaded by you", location: "This phone", src: "uploads",
+      summary: "You uploaded " + file.name + ". In this demo only the name and date are saved, not the file."
+    };
+    var imp = { src: "uploads", records: mine.concat([rec]), source: { id: "uploads", name: "Uploaded by you", at: now.toISOString() } };
+    Api.saveImport(imp).then(afterSignIn).then(function () {
+      input.value = "";
+      bindUser(); renderHome();
+      toast("Added " + file.name + " to your documents");
+    }).catch(function (err) { input.value = ""; toast(err.message); });
+  });
 
   // ---------- Timeline ----------
   var filterQuery = "";
@@ -319,6 +386,7 @@
     if (name === "signup" && !signup) setStep(1);
     if (name === "timeline") renderTimeline();
     if (name === "qr") renderQr();
+    if (name === "home") renderHome();
     if (name === "profile") { renderAccess(); renderConnections(); }
     ($(".content", screen) || screen).scrollTop = 0;
     if (name === "timeline") centerToday();
@@ -532,7 +600,7 @@
 
   // ---------- Connected records (SMART on FHIR) ----------
   function renderConnections() {
-    var c = D.connections || [];
+    var c = (D.connections || []).filter(function (x) { return x.id !== "uploads"; });
     $("#connections").innerHTML = c.length
       ? c.map(function (x) {
           var n = (D.records || []).filter(function (r) { return r.src === x.id; }).length;
@@ -575,7 +643,8 @@
     var opener = t.closest("[data-open]");
     if (opener) {
       var which = opener.getAttribute("data-open");
-      openSheet(which === "transfer" ? transferSheet() : which === "share-link" ? shareLinkSheet() : insuranceSheet());
+      openSheet(which === "transfer" ? transferSheet() : which === "share-link" ? shareLinkSheet() :
+        which === "documents" ? documentsSheet() : which === "medications" ? medicationsSheet() : insuranceSheet());
       return;
     }
     var consent = t.closest("[data-consent]");
@@ -650,7 +719,11 @@
   // ---------- Boot ----------
   $("#home-date").textContent = new Date().toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
   window.addEventListener("hashchange", route);
-  window.addEventListener("load", function () { if (location.hash === "#qr") renderQr(); });
+  // The QR library loads after this script: draw any code that's on screen once it arrives.
+  window.addEventListener("load", function () {
+    if (location.hash === "#qr") renderQr();
+    if (location.hash === "#home" && signedIn()) renderQr("#home-qr");
+  });
   Api.ready
     .then(function () { return Api.signedIn() ? afterSignIn() : null; })
     .catch(function (err) { toast(err.message); })

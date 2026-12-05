@@ -22,6 +22,12 @@
     { patient: "Sam Rivera", to: "Patient (own copy)", what: "Complete record", signed: "Nov 12", sent: false }
   ];
   var current = null; // { keys, sharedAt, insuranceFixed }
+  var sentSummaries = []; // visit summaries sent this session: { patient, clinician, reason, at }
+  var upcoming = [ // made-up demo appointments after today
+    { day: 1, time: "9:00 AM", name: "Maya Chen", reason: "Annual physical" },
+    { day: 1, time: "10:30 AM", name: "Linda Thompson", reason: "Blood pressure check" },
+    { day: 2, time: "2:00 PM", name: "Jordan Lee", reason: "Follow-up, ankle" }
+  ];
 
   // ---------- Helpers ----------
   var toastTimer;
@@ -43,6 +49,9 @@
     $$(".nav__item").forEach(function (n) {
       n.classList.toggle("is-active", n.getAttribute("data-view") === (view === "packet" ? "checkin" : view));
     });
+    var render = { patients: renderPatients, appointments: renderAppointments, intake: renderIntake,
+                   summaries: renderSummaries, settings: renderSettings }[view];
+    if (render) render();
     var bar = $("#actions");
     if (bar) bar.hidden = view !== "packet";
     window.scrollTo(0, 0);
@@ -83,6 +92,71 @@
     var open = requests.filter(function (q) { return !q.sent; }).length;
     var badge = $("#req-badge");
     badge.textContent = open; badge.hidden = !open;
+  }
+  function dayLabel(offset) {
+    var d = new Date(); d.setDate(d.getDate() + offset);
+    return d.toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" });
+  }
+  function hasFabric(r) { return !!r.fabric || r.via === "fabric"; }
+  function renderPatients() {
+    var seen = {}, rows = [];
+    schedule.forEach(function (r) { seen[r.name] = true; rows.push({ name: r.name, fabric: hasFabric(r), next: "Today, " + r.time }); });
+    upcoming.forEach(function (u) {
+      if (seen[u.name]) return; seen[u.name] = true;
+      rows.push({ name: u.name, fabric: false, next: dayLabel(u.day) + ", " + u.time });
+    });
+    $("#patients").innerHTML = rows.map(function (r) {
+      return "<tr><td><strong>" + esc(r.name) + "</strong></td><td>" +
+        (r.fabric ? '<span class="status status--fabric">Has a Fabric ID</span>' : '<span class="status status--later">Not yet</span>') +
+        "</td><td>" + esc(r.next) + "</td><td></td></tr>";
+    }).join("");
+  }
+  function apptTable(title, rows) {
+    return '<div class="panel appt"><h2 class="h-m">' + esc(title) + '</h2><table class="schedule">' +
+      '<thead><tr><th class="label">Time</th><th class="label">Patient</th><th class="label">Reason</th><th></th></tr></thead><tbody>' +
+      rows.map(function (r) {
+        return "<tr><td>" + esc(r.time) + "</td><td><strong>" + esc(r.name) + "</strong></td><td>" + esc(r.reason) + "</td><td></td></tr>";
+      }).join("") + "</tbody></table></div>";
+  }
+  function renderAppointments() {
+    var html = apptTable("Today, " + dayLabel(0), schedule);
+    [1, 2].forEach(function (d) {
+      var rows = upcoming.filter(function (u) { return u.day === d; });
+      if (rows.length) html += apptTable(dayLabel(d), rows);
+    });
+    $("#appointments").innerHTML = html;
+  }
+  function intakeText(r) {
+    if (r.status === "done") return r.via === "fabric"
+      ? '<span class="status status--fabric">Shared through Fabric</span>'
+      : '<span class="status status--paper">Paper forms</span>';
+    if (r.status === "arriving") return '<span class="status status--wait">Ready to scan</span>';
+    return '<span class="status status--later">Not started</span>';
+  }
+  function renderIntake() {
+    $("#intake").innerHTML = schedule.map(function (r) {
+      var action = r.status === "arriving" ? '<button class="btn btn--primary btn--sm" type="button" data-scan>Scan</button>' : "";
+      return "<tr><td>" + esc(r.time) + "</td><td><strong>" + esc(r.name) + "</strong></td><td>" + intakeText(r) + "</td><td>" + action + "</td></tr>";
+    }).join("");
+  }
+  function renderSummaries() {
+    $("#summaries").innerHTML = sentSummaries.length
+      ? '<div class="panel"><table class="schedule"><thead><tr><th class="label">Sent</th><th class="label">Patient</th><th class="label">Visit</th><th class="label">Clinician</th></tr></thead><tbody>' +
+        sentSummaries.map(function (v) {
+          return "<tr><td>" + esc(v.at) + "</td><td><strong>" + esc(v.patient) + "</strong></td><td>" + esc(v.reason || "Visit") + "</td><td>" + esc(v.clinician || "") + "</td></tr>";
+        }).join("") + "</tbody></table></div>"
+      : '<p class="body muted intro">No summaries sent yet. Record a visit from a patient’s check-in, review the AI draft, and send it. It shows up here and on the patient’s timeline.</p>';
+  }
+  function renderSettings() {
+    var rows = [
+      ["Clinic", CLINIC],
+      ["Plan", "Premium, $399 per physician per month"],
+      ["Records system", "Import to chart from each patient’s check-in"],
+      ["Account", Api.mode === "cloud" ? "Signed in as clinic staff" : "Offline demo, no account"]
+    ];
+    $("#settings").innerHTML = rows.map(function (r) {
+      return '<tr><td class="label">' + esc(r[0]) + "</td><td>" + esc(r[1]) + "</td></tr>";
+    }).join("");
   }
   function renderPacket() {
     $("#packet").innerHTML = window.FabricPacket.render({
@@ -450,6 +524,8 @@
     btn.disabled = true;
     Api.saveVisitNote({ requestId: current.requestId, clinician: $("#visit-clinician").value.trim(), consentAt: visit.consentAt, note: note })
       .then(function () {
+        sentSummaries.unshift({ patient: D.patient.name, clinician: $("#visit-clinician").value.trim(), reason: note.visitReason,
+          at: new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) });
         btn.disabled = false; closeVisit();
         toast("Visit summary sent to " + D.patient.name.split(" ")[0] + "’s timeline");
       })
@@ -466,7 +542,6 @@
     clinicId = c.id; CLINIC = c.name;
     $("#clinic-name").textContent = c.name;
     $("#gate-scrim").hidden = true; $("#gate").hidden = true;
-    $("#staff-signout").hidden = Api.mode !== "cloud";
   }
   function gate(msg) {
     $("#gate-scrim").hidden = false; $("#gate").hidden = false;
@@ -489,7 +564,10 @@
   }
   $("#gate-form").addEventListener("submit", function (e) { e.preventDefault(); gateSubmit(false); });
   $("#gate-signup").addEventListener("click", function () { gateSubmit(true); });
-  $("#staff-signout").addEventListener("click", function () { Api.signOut().then(function () { location.reload(); }); });
+  $("#staff-signout").addEventListener("click", function () {
+    if (Api.mode !== "cloud") { toast("This is the offline demo, so there’s no account to log out of."); return; }
+    Api.signOut().then(function () { location.reload(); });
+  });
 
   Api.ready.then(function () {
     if (Api.mode === "cloud" && !Api.signedIn()) return gate();
